@@ -109,6 +109,11 @@ if __name__ == "__main__":
     p.add_argument("--mode", choices=("calibration", "size"), required=True)
     a = p.parse_args()
     archived_code(a.work)
-    write_json(
-        a.output / ("stress-" + a.mode + ".json"), stress(a) if a.mode == "calibration" else sizes(a)
-    )
+    if a.mode == "calibration":
+        from .main_weight import compare
+
+        result = stress(a)
+        result["nested_main_weights"] = compare(a)
+    else:
+        result = sizes(a)
+    write_json(a.output / ("stress-" + a.mode + ".json"), result)

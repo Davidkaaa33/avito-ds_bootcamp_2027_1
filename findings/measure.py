@@ -14,7 +14,7 @@ def metrics(rows, records, name, reference="A"):
     pred = np.array([records[i][name]["pred"] for i in ids])
     ref = np.array([records[i][reference]["pred"] for i in ids])
     top = np.array([records[i][name]["top"] for i in ids])
-    cov = np.array([records[i]["covered"] for i in ids])
+    cov = np.array([records[i][name].get("covered", records[i]["covered"]) for i in ids])
     result = solve.metrics(vertical, truth, pred)
     for v, m in result["verticals"].items():
         mask = vertical == v

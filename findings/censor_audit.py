@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter, defaultdict
 import json
+import re
 from pathlib import Path
 import numpy as np
 from .common import VERT, archived_code, data, write_json
@@ -50,6 +51,27 @@ def audit(rows, indices, scope):
         roles = set(x.role for x in lower)
         for role in roles:
             d["lower_" + role] += 1
+        subroles = set()
+        for x in lower:
+            text = turns[x.turn]["text"]
+            near = text[max(0, x.a - 24) : x.a] + " " + text[x.b : x.b + 24]
+            if x.role == "ancillary":
+                patterns = {
+                    "materials": r"материал|запчаст|расходник",
+                    "delivery": r"доставк|пересылк|курьер",
+                    "unit": r"за (?:штук|единиц|час|метр|сутки)|/шт|/м",
+                    "operation": r"монтаж|демонтаж|выезд|операци",
+                    "other_fees": r"комисси|задат|аванс|залог|скидк|доплат|предоплат",
+                }
+                subroles.update(k for k, pattern in patterns.items() if re.search(pattern, near, re.I))
+            elif x.role == "own":
+                subroles.add(
+                    "budget"
+                    if re.search(r"бюджет|предел|потолок|максимум|на руках", near, re.I)
+                    else "offer"
+                )
+        for role in subroles:
+            d["lower_detail_" + role] += 1
         if any(a.role == "own" for a in lower):
             unique[r["vertical"]].add(tuple((m["side"], m["text"]) for m in turns))
         if lower:
@@ -93,6 +115,9 @@ if __name__ == "__main__":
         ans[scope], ex = audit(rows, ids, scope)
         examples.extend(ex)
     write_json(a.output / "censor-audit.json", ans)
+    with (a.output / "lower-role-candidates-private.jsonl").open("w") as stream:
+        for entry in examples:
+            stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
     rng = np.random.default_rng(812)
     with (a.output / "role-review-private.jsonl").open("w") as stream:
         for role in sorted({e["auto_role"] for e in examples}):

@@ -1,9 +1,18 @@
 import json
 import unittest
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from findings.common import archived_code
 from findings.mention import partition, align
 from findings.money import parse, gold_amount, number
 from findings.measure import intervals
 from decimal import Decimal
+
+
+def setUpModule():
+    tmp = TemporaryDirectory()
+    unittest.addModuleCleanup(tmp.cleanup)
+    archived_code(Path(tmp.name))
 
 
 def dialogue(*turns, gold="NONE", vertical="Goods"):
@@ -102,6 +111,45 @@ class MonetaryTests(unittest.TestCase):
     def test_label_does_not_change_role_or_value(self):
         r = dialogue((False, "Могу дать 5000 рублей"), gold="NONE")
         self.assertEqual(parse(r), parse(dict(r, target="5000 рублей")))
+
+
+class OriginalObjectiveTests(unittest.TestCase):
+    def test_grouped_softmax_gradient_and_repeat_prior(self):
+        import numpy as np
+        from scipy.sparse import csr_matrix
+        from grouped_rank import GroupObjective, group_log_scores
+
+        X = csr_matrix([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.0, 1.0], [0.0, 0.0], [1.0, 1.0]])
+        starts = np.array([0, 4])
+        surfaces = ["NONE", "100", "200", "200", "NONE", "500"]
+        priors = np.array([0.0, 0.0, -np.log(2), -np.log(2), 0.0, 0.0])
+        dataset = (X, starts, surfaces, priors, np.array([False, False, True, True, True, False]))
+        obj = GroupObjective(dataset, np.ones(2), 0.001)
+        w = np.array([0.3, -0.4])
+        _, grad = obj(w)
+        eps = 1e-5
+        for j in range(len(w)):
+            step = np.eye(2)[j] * eps
+            self.assertAlmostEqual(grad[j], (obj(w + step)[0] - obj(w - step)[0]) / (2 * eps), places=7)
+        pred = group_log_scores(dataset, w, [{"chat_id": "a"}, {"chat_id": "b"}])
+        self.assertAlmostEqual(pred["a"]["200"], -0.4)
+        self.assertAlmostEqual(pred["a"]["100"], 0.3)
+
+    def test_censor_masks_and_unavailable_gold(self):
+        from findings.cascade import train_set
+        from span_coverage import SpanCandidates
+
+        row = dialogue(
+            (False, "Могу дать 1000 рублей."), (False, "Мой бюджет 2000 рублей."), gold="2000 рублей"
+        )
+        rows = [row, dict(row, target="999999 рублей"), dict(row, target="NONE")]
+        x, y, masks, stats = train_set(rows, [0, 1, 2], SpanCandidates([r["target"] for r in rows]))
+        self.assertEqual(stats["unavailable_or_ambiguous_gold"], 1)
+        self.assertEqual(sum(y), 1)
+        self.assertTrue(masks["exact"].all())
+        self.assertEqual(sum(~masks["full"]), 1)
+        self.assertEqual(sum(~masks["soft50"]), 1)
+        self.assertEqual(sum(~masks["soft80"]), 0)
 
 
 if __name__ == "__main__":
