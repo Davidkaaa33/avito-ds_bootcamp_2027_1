@@ -6,6 +6,8 @@ import json
 import re
 from .mention import DIGITS, is_range
 
+INCOMPARABLE = {"ancillary", "negated", "hypothetical", "third_party", "nonmoney"}
+
 SCALE = re.compile(r"(?i)\s*(миллион\w*|млн\.?|лям\w*|тысяч\w*|тыщ\w*|тыс\.?|[кk](?![а-яa-z]))")
 CURRENCY = re.compile(
     r"(?i)\s*(руб(?:л(?:ей|я|ь|ями|ях))?\.?|р\.?|₽|\$|€|usd|eur|доллар\w*|евро)(?![а-яa-z])"

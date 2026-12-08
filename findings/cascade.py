@@ -16,7 +16,7 @@ from .evaluate import records, write_records
 from .measure import summary, metrics
 from .mention import raw_scores
 from .mention_eval import config, parent
-from .money import parse
+from .money import INCOMPARABLE, parse
 from span_coverage import SpanCandidates
 import model
 from lexical_rank import normalize
@@ -75,11 +75,12 @@ def groups_for(row, coords):
         )
         f.update({"role:" + s: 1.0 for s in roles})
         names = set(turns[k]["text"][s:e] for k, s, e, _ in occ)
+        comparable = not bool(roles & INCOMPARABLE)
         values.append(
             {
                 "v": float(val),
-                "own": "own" in roles
-                and not roles & {"ancillary", "negated", "hypothetical", "third_party", "nonmoney"},
+                "own": "own" in roles and comparable,
+                "comparable": comparable,
                 "names": names,
                 "f": f,
             }
@@ -112,7 +113,7 @@ def train_set(rows, indices, generator):
         stats["used_dialogues"] += 1
         for v in values:
             pos = v["v"] == gold
-            censor = bool(gold is not None and v["v"] < gold and v["own"])
+            censor = bool(gold is not None and targets[0]["comparable"] and v["v"] < gold and v["own"])
             x.append(v["f"])
             y.append(pos)
             for a in ARMS:
@@ -231,7 +232,7 @@ def price(rows, i, ranks, cuts, a0):
     return s if z >= cuts[rows[i]["vertical"]] else "NONE"
 
 
-def evaluation_fold(rows, ids, cal, held, traces, fitres, par, foldinfo, base, inner):
+def evaluation_fold(rows, ids, cal, held, traces, fitres, par, foldinfo, base, inner, fixed_soft=None):
     ms, scores, _ = fitres
     from .mention import partition, align
 
@@ -259,7 +260,7 @@ def evaluation_fold(rows, ids, cal, held, traces, fitres, par, foldinfo, base, i
     }
     choices = {}
     inner_parent = []
-    for a, b in inner:
+    for a, b in inner if fixed_soft is None else ():
         cuts = solve.fit_thresholds(
             np.array([rows[i]["vertical"] for i in a]),
             np.array([rows[i]["target"] for i in a]),
@@ -270,7 +271,7 @@ def evaluation_fold(rows, ids, cal, held, traces, fitres, par, foldinfo, base, i
         inner_parent.append((a, b, fallback))
     for kind in ("LR", "CB"):
         inner_scores = {}
-        for arm in ("soft50", "soft80"):
+        for arm in ("soft50", "soft80") if fixed_soft is None else ():
             ranks = options[(kind, arm)]
             inner_preds = {}
             for a, b, fallback in inner_parent:
@@ -296,7 +297,7 @@ def evaluation_fold(rows, ids, cal, held, traces, fitres, par, foldinfo, base, i
                 )
                 / 4
             )
-        soft = max(inner_scores, key=inner_scores.get)
+        soft = max(inner_scores, key=inner_scores.get) if fixed_soft is None else fixed_soft[kind]
         choices[kind] = soft
         for name, arm in [("exact", "exact"), ("full", "full"), ("soft", soft)]:
             ranks = options[(kind, arm)]
@@ -351,6 +352,14 @@ def run(args):
         )
         print("Cascade fold", f, flush=True)
     result["train"] = summary(rows, pooled, names)
+    frozen_soft = {
+        kind: max(
+            ("soft50", "soft80"),
+            key=lambda arm: sum(f["choices"][kind] == arm for f in result["train_folds"]),
+        )
+        for kind in ("LR", "CB")
+    }
+    result["frozen_soft_from_train"] = frozen_soft
     write_records(out / "cascade-train.jsonl", pooled)
     fit, _, allval = spl["val"]
     tr = load(args.work, "val", rows, spl["val"])
@@ -367,7 +376,6 @@ def run(args):
             rec = {}
             selectors = []
             for f, (a, h) in enumerate(fold_indices(np.arange(len(ids)), y, g, 5, seed)):
-                inner = [(ids[u], ids[w]) for u, w in fold_indices(a, y, g, 4, seed + f + 703)]
                 vals, s = evaluation_fold(
                     rows,
                     ids,
@@ -378,7 +386,8 @@ def run(args):
                     par,
                     tab["runs"][str(seed)]["folds"][f],
                     b,
-                    inner,
+                    (),
+                    fixed_soft=frozen_soft,
                 )
                 rec.update(vals)
                 selectors.append(s)

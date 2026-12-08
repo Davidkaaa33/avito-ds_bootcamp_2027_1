@@ -151,6 +151,21 @@ class OriginalObjectiveTests(unittest.TestCase):
         self.assertEqual(sum(~masks["soft50"]), 1)
         self.assertEqual(sum(~masks["soft80"]), 0)
 
+    def test_fee_as_reference_does_not_censor_buyer_bid(self):
+        from findings.cascade import train_set
+        from findings.censor_audit import audit
+        from span_coverage import SpanCandidates
+
+        r = dialogue(
+            (False, "Могу дать 1000 рублей."), (False, "За материалы 2000 рублей."), gold="2000 рублей"
+        )
+        _, _, masks, _ = train_set([r], [0], SpanCandidates([r["target"]]))
+        self.assertTrue(masks["full"].all())
+        counts, _ = audit([r], [0], "train")
+        self.assertEqual(counts["Goods"]["lower_own"], 1)
+        self.assertEqual(counts["Goods"]["own_but_reference_ambiguous"], 1)
+        self.assertEqual(counts["Goods"]["distinct_lower_own_dialogues"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

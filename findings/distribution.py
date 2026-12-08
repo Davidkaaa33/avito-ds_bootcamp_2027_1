@@ -95,6 +95,24 @@ def duplicates(rows, n):
     return out, private
 
 
+def standardize_prevalence(table, verticals, source, destination):
+    """Keep predictions conditional on labelled price presence; change only the class mix."""
+    result = {}
+    for model, policy in table["metrics"].items():
+        per_vertical = {}
+        for vertical, m in policy["verticals"].items():
+            positive, population = verticals[vertical][source]
+            alt_positive, alt_population = verticals[vertical][destination]
+            pi = alt_positive / alt_population
+            correct = pi * m["C"] / positive
+            wrong_positive = pi * m["wrong_span"] / positive
+            wrong_negative = (1 - pi) * m["wrong_on_none"] / (population - positive)
+            predicted = correct + wrong_positive + wrong_negative
+            per_vertical[vertical] = 2 * correct / (pi + predicted)
+        result[model] = {"verticals": per_vertical, "macro_f1": sum(per_vertical.values()) / 4}
+    return result
+
+
 def blind(rows, train_idx, rec, name, out):
     groups = defaultdict(list)
     for i in train_idx:
@@ -224,9 +242,24 @@ def run(args):
     write_json(out / "conflicts-private.json", detail)
     train_report = json.loads((out / "train.json").read_text())
     full = json.loads((out / "full.json").read_text())
+    primary = full["runs"]["812"]
+    standardized = {
+        "train_at_val_prevalence": standardize_prevalence(train_report, result, "train", "val"),
+        "val_at_train_prevalence": standardize_prevalence(primary, result, "val", "train"),
+    }
+    for source, policy in (("train", train_report), ("val", primary)):
+        identity = standardize_prevalence(policy, result, source, source)
+        assert all(
+            abs(q["macro_f1"] - policy["metrics"][m]["macro_f1"]) < 1e-12 for m, q in identity.items()
+        )
     par, _ = parent(train_report, full)
     review = blind(rows, range(len(train)), records(out / "train-oof.jsonl"), par, out)
-    return {"verticals": result, "duplicates": dupe, "review": review}
+    return {
+        "verticals": result,
+        "duplicates": dupe,
+        "review": review,
+        "standardized_prevalence": standardized,
+    }
 
 
 if __name__ == "__main__":

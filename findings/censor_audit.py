@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 import numpy as np
 from .common import VERT, archived_code, data, write_json
-from .money import parse, gold_amount
+from .money import INCOMPARABLE, parse, gold_amount
 from .mention import is_range
 
 
@@ -72,7 +72,17 @@ def audit(rows, indices, scope):
                 )
         for role in subroles:
             d["lower_detail_" + role] += 1
-        if any(a.role == "own" for a in lower):
+        roles_by_value = defaultdict(set)
+        for x in amounts:
+            roles_by_value[(x.currency, x.value)].add(x.role)
+        clear_reference = ref is not None and not (roles_by_value[ref] & INCOMPARABLE)
+        lower_own = [x for x in lower if x.role == "own"]
+        comparable = clear_reference and any(
+            not (roles_by_value[(x.currency, x.value)] & INCOMPARABLE) for x in lower_own
+        )
+        d["own_but_reference_ambiguous"] += bool(lower_own) and not clear_reference
+        d["own_but_comparison_ambiguous"] += bool(lower_own) and not comparable
+        if comparable:
             unique[r["vertical"]].add(tuple((m["side"], m["text"]) for m in turns))
         if lower:
             for role in sorted(roles):
