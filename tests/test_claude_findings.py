@@ -168,6 +168,15 @@ class OriginalObjectiveTests(unittest.TestCase):
 
 
 class ValidationTests(unittest.TestCase):
+    def test_bad_csv_cannot_silently_truncate_a_price(self):
+        from findings.csv_metric import read_score
+
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "candidate.csv"
+            path.write_text("chat_id,target_price\nx,2,5\n")
+            with self.assertRaisesRegex(ValueError, "extra field"):
+                read_score(path, [dialogue((False, "2,5"), gold="2,5")])
+
     def test_group_closure_uses_both_played_role_and_identifier(self):
         from findings.benchmark import clean_mask
 
@@ -207,12 +216,15 @@ class ValidationTests(unittest.TestCase):
 
         rows = [dict(dialogue((False, str(10 + i)), gold=str(10 + i)), chat_id=str(i)) for i in range(5)]
         parts = {
-            str(i): (np.array([(i + 1) % 5]), np.array([(i + 2) % 5]), np.array([i])) for i in range(5)
+            str(i): (np.array([], int), np.array([j for j in range(5) if j != i]), np.array([i]))
+            for i in range(5)
         }
         parts["val"] = (np.arange(5), np.array([], int), np.array([], int))
         with TemporaryDirectory() as tmp:
             path = Path(tmp)
             export(rows, parts, "train-oof", 0, path)
+            with (path / "calibration.csv").open() as f:
+                self.assertEqual({r["inner_fold"] for r in csv.DictReader(f)}, {"0", "1", "2", "3"})
             with (path / "evaluation.csv").open() as f:
                 reader = csv.DictReader(f)
                 self.assertNotIn("target", reader.fieldnames)

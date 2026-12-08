@@ -36,11 +36,31 @@ def clean_mask(train, val):
     return groups, ~np.isin(groups[len(train) :], groups[: len(train)])
 
 
+def calibration_parts(calibration, rotation):
+    from solve_improved import fold_indices, grouped_ids
+
+    return fold_indices(
+        np.arange(len(calibration)),
+        strata(calibration),
+        grouped_ids(calibration),
+        4,
+        812 + 703 + rotation,
+    )
+
+
+def inner_held_map(rows, ids, rotation):
+    calibration = [rows[i] for i in ids]
+    return {
+        int(ids[j]): f for f, (_, h) in enumerate(calibration_parts(calibration, rotation)) for j in h
+    }
+
+
 def prepare(work, train, val):
     parts = splits(train, val)
     groups, clean = clean_mask(train, val)
     n = len(train)
     roles = np.empty((n, 5), object)
+    inner = np.full((n, 10), "", object)
     public = []
     for f in ROTATIONS:
         fit, cal, held = parts[str(f)]
@@ -49,6 +69,9 @@ def prepare(work, train, val):
             raise ValueError("A shared ID or dialogue bridges partitions")
         for ids, name in [(fit, "fit"), (cal, "cal"), (held, "held")]:
             roles[ids, f] = name
+        for column, ids in ((f, cal), (f + 5, held)):
+            for idx, inner_fold in inner_held_map(train, ids, f).items():
+                inner[idx, column] = inner_fold
         public.append(
             {
                 "fold": f,
@@ -79,6 +102,8 @@ def prepare(work, train, val):
                 "group",
                 "external_validation",
                 *[f"outer_{f}" for f in ROTATIONS],
+                *[f"oof_calibration_inner_{f}" for f in ROTATIONS],
+                *[f"external_calibration_inner_{f}" for f in ROTATIONS],
             ]
         )
         for i, r in enumerate(train + val):
@@ -91,6 +116,7 @@ def prepare(work, train, val):
                     int(groups[i]),
                     "" if is_train else ("clean" if clean[i - n] else "overlap"),
                     *(roles[i] if is_train else [""] * 5),
+                    *(inner[i] if is_train else [""] * 10),
                 ]
             )
     return {
@@ -109,14 +135,14 @@ def prepare(work, train, val):
 
 
 def train_policy(rows, traces, cal, rotation):
-    from solve_improved import BASELINE, choose_configuration, fold_indices, grouped_ids
+    from solve_improved import BASELINE, choose_configuration
 
     opts, choices = make_options(rows, traces, cal)
     calibration = [rows[i] for i in cal]
     v = np.asarray([r["vertical"] for r in calibration])
     y = np.asarray([r["target"] for r in calibration])
     ids = np.arange(len(cal))
-    inner = fold_indices(ids, strata(calibration), grouped_ids(calibration), 4, 812 + 703 + rotation)
+    inner = calibration_parts(calibration, rotation)
     c = choose_configuration(opts, v, y, ids, inner)
     w = choose_configuration(choices[c], v, y, ids, inner)
     cfg = {"A": (BASELINE, 0.0), "B": (c, 0.0), "C": (c, w)}
@@ -252,10 +278,36 @@ def score_rotations(a):
         names = {f"{tag}-{n}.csv" for n in MODELS}
         if set(meta["files"]) != names or any(digest(folder / n) != h for n, h in meta["files"].items()):
             raise ValueError("Predictions do not match the saved blind run")
+    train_blind, val_blind = blind_data(a.archive)
+    blinded = train_blind + val_blind
+    split = splits(train_blind, val_blind)
+    external = split["val"][2]
+    replayed = 0
+    for f, meta in provenance.items():
+        cal = split[str(f)][2]
+        fit = np.setdiff1d(np.arange(len(train_blind)), cal)
+        tag = f"external-{f}"
+        traces = load(folder, tag, blinded, (fit, cal, external))
+        policy = train_policy(blinded, traces, cal, f)
+        if policy != meta["policies"]:
+            raise ValueError("Frozen weights or thresholds differ on replay")
+        decisions = make_predictions(blinded, traces, external, policy)
+        for n in MODELS:
+            with (folder / f"{tag}-{n}.csv").open(encoding="utf-8", newline="") as stream:
+                reader = csv.DictReader(stream)
+                for row, original, expected in zip(reader, val_blind, decisions[n], strict=True):
+                    if row["chat_id"] != original["chat_id"] or row["target_price"] != expected:
+                        raise ValueError("Sealed prediction differs on replay")
+                    replayed += 1
     train, val = data(a.archive)
     _, mask = clean_mask(train, val)
     groups = {"clean": np.flatnonzero(mask), "full": np.arange(len(val))}
-    result = {"primary_rotation": 0, "fits": provenance, "cohorts": {}}
+    result = {
+        "primary_rotation": 0,
+        "fits": provenance,
+        "cohorts": {},
+        "blind_decisions_replayed": replayed,
+    }
     for label, idx in groups.items():
         measured = {}
         for f in ROTATIONS:

@@ -3,6 +3,7 @@
 import argparse
 import gc
 import json
+import os
 from pathlib import Path
 from time import perf_counter
 
@@ -26,6 +27,8 @@ def fit_one(name, rows, parts, work):
         if old["provenance"] == provenance and old["sha256"] == digest(path):
             print("Verified saved fold", name, flush=True)
             return
+    if os.environ.get("FINDINGS_SCORES_ONLY") == "1":
+        raise ValueError(f"Missing or mismatched frozen scores for {name} in {work}")
     fit, cal, held = parts
     fitting = [rows[i] for i in fit]
     idx = (cal, held) if len(cal) else np.array_split(held, 2)

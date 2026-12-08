@@ -6,10 +6,28 @@ from pathlib import Path
 
 import numpy as np
 from scipy.stats import fisher_exact
-from .common import VERT, archived_code, data, load, splits, strata, write_json
+from .common import SEEDS, VERT, archived_code, data, load, splits, strata, write_json
 from .distribution import duplicates, standardize_prevalence
 from .evaluate import evaluated_fold, make_options, records
-from .benchmark import counts
+from .benchmark import clean_mask, counts
+
+
+def remove_overlaps_without_refolding(train, val, reports, out):
+    _, clean = clean_mask(train, val)
+    keep = np.flatnonzero(clean)
+    by_seed = {}
+    for seed in SEEDS:
+        rec = records(out / f"val-full-{seed}.jsonl")
+        preds = {n: [rec[len(train) + i][n]["pred"] for i in range(len(val))] for n in "ABC"}
+        by_seed[seed] = {
+            n: {
+                "full": reports["full"]["runs"][str(seed)]["metrics"][n]["macro_f1"],
+                "restricted_same_decisions": counts(val, preds, keep, n, "A")["macro_f1"],
+                "clean_refolded": reports["clean"]["runs"][str(seed)]["metrics"][n]["macro_f1"],
+            }
+            for n in "ABC"
+        }
+    return by_seed
 
 
 def poison_fold(rows, ids, opts, choices, cal, held, fold, reference, settings):
@@ -114,6 +132,7 @@ def run(a):
         "prevalence": profile,
         "standardized_prevalence": standardized,
         "duplicates": dupe,
+        "overlap_removal": remove_overlaps_without_refolding(train, val, old, out),
     }
 
 

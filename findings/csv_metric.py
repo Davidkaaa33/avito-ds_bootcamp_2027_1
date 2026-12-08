@@ -10,9 +10,11 @@ def read_score(path, rows, predictions=None):
         pred = csv.DictReader(stream)
         if pred.fieldnames != ["chat_id", "target_price"]:
             raise ValueError("Unexpected submission columns")
-        for row, answer in zip(rows, pred, strict=True):
+        for line, (row, answer) in enumerate(zip(rows, pred, strict=True), start=2):
+            if None in answer:
+                raise ValueError(f"Unexpected extra field on CSV line {line}")
             if row["chat_id"] != answer["chat_id"]:
-                raise ValueError("Unexpected order or missing identifier")
+                raise ValueError(f"Unexpected order or missing identifier on CSV line {line}")
             target, issued = row["target"], answer["target_price"]
             if not issued:
                 raise ValueError("Empty answer")

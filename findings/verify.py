@@ -40,7 +40,11 @@ def run(a):
         tree_weight == 0.5
         and abs(main_original["validation_cross_fitted"]["macro_f1"] - 0.8496124656164349) < 1e-12
     )
-    _, _, b = orig.nested_evaluation(val, opts, SEEDS)
+    historical_options = {
+        config: orig.score_dialogues(addressed, *components[:-1], config)
+        for config in orig.CONFIGURATIONS
+    }
+    _, _, b = orig.nested_evaluation(val, historical_options, SEEDS)
     extra = maps(rows, trace, ids)[-1]
     g = {rows[i]["chat_id"]: extra[str(i)] for i in ids if str(i) in extra}
     _, _, _, c = solve_context.select_context(val, opts, g, SEEDS)

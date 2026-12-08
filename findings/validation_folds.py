@@ -5,7 +5,7 @@ import csv
 from pathlib import Path
 
 import numpy as np
-from .benchmark import ROTATIONS, blind_data, validate_surfaces
+from .benchmark import ROTATIONS, blind_data, inner_held_map, validate_surfaces
 from .common import archived_code, splits
 
 
@@ -15,18 +15,25 @@ def export(rows, parts, stage, fold, directory):
         cal = held
         fit = np.setdiff1d(parts["val"][0], cal)
         held = parts["val"][2]
+    calibration_folds = inner_held_map(rows, cal, fold)
     directory.mkdir(parents=True, exist_ok=True)
     for role, indices in [("fit", fit), ("calibration", cal), ("evaluation", held)]:
         fields = ["row", "chat_id", "vertical", "payload"]
         if role != "evaluation":
             fields.append("target")
+        input_fields = fields[1:]
+        if role == "calibration":
+            fields.append("inner_fold")
         path = directory / (role + ".csv")
         offset = len(parts["val"][0]) if stage == "external" and role == "evaluation" else 0
         with path.with_suffix(".tmp").open("w", encoding="utf-8", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
             writer.writeheader()
             for i in indices:
-                writer.writerow(dict(row=int(i) - offset, **{k: rows[i][k] for k in fields[1:]}))
+                record = dict(row=int(i) - offset, **{k: rows[i][k] for k in input_fields})
+                if role == "calibration":
+                    record["inner_fold"] = calibration_folds[i]
+                writer.writerow(record)
         path.with_suffix(".tmp").replace(path)
 
 
@@ -43,7 +50,13 @@ def assemble(train, parts, directory, output):
             for r in reader:
                 i = int(r["row"])
                 price = r["target_price"]
-                if i not in wanted or i in seen or train[i]["chat_id"] != r["chat_id"] or not price:
+                if (
+                    None in r
+                    or i not in wanted
+                    or i in seen
+                    or train[i]["chat_id"] != r["chat_id"]
+                    or not price
+                ):
                     raise ValueError(f"Unexpected row, ID or price in {path.name}")
                 answers[i] = price
                 seen.add(i)
