@@ -9,12 +9,30 @@ from scipy.special import logsumexp
 
 DIGITS = re.compile(r"\d+(?:(?:[ \u00a0\u202f’'`](?=\d{3}(?!\d)))\d{3})*(?:[.,]\d+)*")
 RANGE = re.compile(
-    r"^\s*(?:(?:тыс\w*|тыщ\w*|руб\w*|[₽$€кk]|млн\.?|р\.?)\s*)?(?:[–—−-]|до\b|или\b|от\b)\s*$", re.I
+    r"^\s*(?:(?:тыс\w*\.?|тыщ\w*\.?|руб\w*\.?|[₽$€кk]|млн\.?|р\.?)\s*)?(?:[–—−-]|до\b|или\b|от\b)\s*$",
+    re.I,
 )
 NUMWORD = re.compile(
     r"(?i)один|одна|одно|одну|две|два|три|четыре|пять|шесть|семь|восемь|девять|десять|[а-яё]+надцать|двадцать|тридцать|сорок|[а-яё]+десят|сто|двести|триста|четыреста|[а-яё]+сот|полтора|полторы|пару|пол"
 )
 WORD = re.compile(r"[а-яё]+", re.I)
+
+
+def is_range(text, a, b, c, d):
+    between = text[b:c]
+    if RANGE.fullmatch(between):
+        return True
+    if re.fullmatch(r"\s*и\s*", between, re.I) and re.search(
+        r"между\s*$", text[max(0, a - 10) : a], re.I
+    ):
+        return True
+    # A slash without price evidence can be a calendar date, size or fraction.
+    if re.fullmatch(r"\s*/\s*", between):
+        return bool(
+            re.match(r"\s*(?:тыс|тыщ|руб|млн|₽|€|\$)", text[d:], re.I)
+            or re.search(r"бюджет|предлагаю|заберу", text[max(0, a - 30) : a], re.I)
+        )
+    return False
 
 
 @dataclass
@@ -39,7 +57,7 @@ def partition(row, coords):
     for t, spans in by_turn.items():
         text = turns[t]["text"]
         atoms = [m.span() for m in DIGITS.finditer(text)]
-        ranges |= any(RANGE.fullmatch(text[b:c]) is not None for (_, b), (c, _) in zip(atoms, atoms[1:]))
+        ranges |= any(is_range(text, a, b, c, d) for (a, b), (c, d) in zip(atoms, atoms[1:]))
         values += len(atoms)
         anchored = []
         sparse = []

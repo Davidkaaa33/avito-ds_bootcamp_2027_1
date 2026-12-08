@@ -62,6 +62,41 @@ def run(a):
                     current[name]["verticals"][v][key] == m["verticals"][v][key]
                     for key in ("P", "T", "C", "F1")
                 )
+    from .csv_metric import read_score
+    from solve_improved import grouped_ids
+
+    seen = grouped_ids(rows)
+    known = set(seen[: len(train)])
+    clean = [r for i, r in enumerate(rows) if i >= len(train) and seen[i] not in known]
+    independent_csv = {}
+    for cohort, rr, report in [
+        ("train-oof", train, "train"),
+        ("val-full", val, "full"),
+        ("val-clean", clean, "clean"),
+    ]:
+        report_data = json.loads((a.output / (report + ".json")).read_text())
+        official = report_data["metrics"] if report == "train" else report_data["runs"]["812"]["metrics"]
+        for variant in "ABC":
+            p = a.output / f"{cohort}-{variant}.csv"
+            checked = read_score(p, rr)
+            assert abs(checked["macro_f1"] - official[variant]["macro_f1"]) < 1e-14
+            assert digest(p) == digest(a.replay / p.name)
+            independent_csv[p.name] = checked
+    intersections = []
+    for f in range(5):
+        sets = []
+        for ids in part[str(f)]:
+            keys = set()
+            for i in ids:
+                r = rows[i]
+                payload = tuple(
+                    (m["side"], " ".join(m["text"].casefold().split())) for m in json.loads(r["payload"])
+                )
+                keys.update([("id", r["chat_id"]), ("content", payload)])
+            sets.append(keys)
+        sizes = [len(sets[i] & sets[j]) for i, j in ((0, 1), (0, 2), (1, 2))]
+        assert sizes == [0, 0, 0]
+        intersections.append(sizes)
     stats = {}
     coverage = {}
     for name in ["train-oof", "val-full-812", "val-clean-812"]:
@@ -100,6 +135,8 @@ def run(a):
         coverage[name] = counts
     return {
         "matched_original_repetitions": len(SEEDS),
+        "exact_csv_scores": independent_csv,
+        "train_group_intersections": intersections,
         "verified": stats,
         "missing_positive_training_groups": coverage,
         "missing_fields": [

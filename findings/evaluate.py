@@ -132,6 +132,8 @@ def train_run(rows, partition, work, out):
         audits.append(audit)
     assert len(pooled) == len(rows) - len(partition["val"][2])
     write_records(out / "train-oof.jsonl", pooled)
+    for variant in "ABC":
+        export_csv(out / f"train-oof-{variant}.csv", rows, pooled, variant)
     return {**summary(rows, pooled, "ABC"), "folds": audits}
 
 
