@@ -1,15 +1,57 @@
 """Stress the validation protocol by flipping every held label and independently checking class mix."""
 
 import argparse
+import csv
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from scipy.stats import fisher_exact
-from .common import SEEDS, VERT, archived_code, data, load, splits, strata, write_json
+from .common import SEEDS, VERT, archived_code, data, digest, load, splits, strata, write_json
 from .distribution import duplicates, standardize_prevalence
 from .evaluate import evaluated_fold, make_options, records
-from .benchmark import clean_mask, counts
+from .benchmark import clean_mask, counts, prepare
+
+
+def adapter_round_trip(work, train, val, parts):
+    from .validation_folds import assemble, export
+
+    with TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        blinded_val = [{k: r[k] for k in ("chat_id", "vertical", "payload")} for r in val]
+        rebuilt = prepare(directory, train, blinded_val)
+        if digest(work / "folds.csv") != rebuilt["folds_sha256"]:
+            raise ValueError("Rebuilt row manifest differs")
+        role_counts = {}
+        for stage in ("train-oof", "external"):
+            export(train + blinded_val, parts, stage, 0, directory)
+            role_counts[stage] = {}
+            for role in ("fit", "calibration", "evaluation"):
+                with (directory / (role + ".csv")).open(encoding="utf-8", newline="") as stream:
+                    reader = csv.DictReader(stream)
+                    assert ("target" in reader.fieldnames) == (role != "evaluation")
+                    assert ("inner_fold" in reader.fieldnames) == (role == "calibration")
+                    role_counts[stage][role] = sum(1 for _ in reader)
+        original = work / "result/train-oof-A.csv"
+        with original.open(encoding="utf-8", newline="") as stream:
+            reference = list(csv.DictReader(stream))
+        for f in range(5):
+            with (directory / f"fold-{f}.csv").open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.writer(stream, lineterminator="\n")
+                writer.writerow(["row", "chat_id", "target_price"])
+                for i in reversed(parts[str(f)][2]):
+                    writer.writerow([i, reference[i]["chat_id"], reference[i]["target_price"]])
+        target = directory / "assembled.csv"
+        assemble(train, parts, directory, target)
+        if digest(original) != digest(target):
+            raise ValueError("Fold assembly changed the reference CSV")
+        return {
+            "rows": len(train),
+            "folds_sha256": rebuilt["folds_sha256"],
+            "csv_sha256": digest(target),
+            "export_sizes": role_counts,
+        }
 
 
 def remove_overlaps_without_refolding(train, val, reports, out):
@@ -133,6 +175,7 @@ def run(a):
         "standardized_prevalence": standardized,
         "duplicates": dupe,
         "overlap_removal": remove_overlaps_without_refolding(train, val, old, out),
+        "external_adapter": adapter_round_trip(a.work, train, val, part),
     }
 
 
