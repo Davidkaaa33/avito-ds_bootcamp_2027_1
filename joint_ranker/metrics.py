@@ -93,16 +93,27 @@ def bootstrap(rows, records, draws=10000):
             contrib[grp[j], v] += [pred != NONE, gold != NONE, pred != NONE and pred == gold]
     rng = np.random.default_rng(812)
     scores = []
+    wrong = []
     for start in range(0, draws, 128):
         counts = rng.multinomial(n, np.full(n, 1 / n), size=min(128, draws - start))
         sums = (counts @ contrib.reshape(n, -1)).reshape(-1, len(VARIANTS), 3)
+        wrong.append(sums[:, :, 0] - sums[:, :, 2])
         scores.append(2 * sums[:, :, 2] / np.maximum(1, sums[:, :, 0] + sums[:, :, 1]) / 4)
     scores = np.vstack(scores)
+    wrong = np.vstack(wrong)
+    wrong_intervals = {}
     intervals = {}
     for v, name in enumerate(VARIANTS):
+        wrong_intervals[name] = np.quantile(wrong[:, v] - wrong[:, 0], [0.025, 0.975]).tolist()
         for j, ref in enumerate(VARIANTS[: v + 1]):
             intervals[f"{name}-{ref}"] = np.quantile(scores[:, v] - scores[:, j], [0.025, 0.975]).tolist()
-    return {"draws": draws, "groups": int(n), "seed": 812, "delta_macro_intervals": intervals}
+    return {
+        "draws": draws,
+        "groups": int(n),
+        "seed": 812,
+        "delta_macro_intervals": intervals,
+        "delta_false_issued_vs_A": wrong_intervals,
+    }
 
 
 def by_fold(rows, records):

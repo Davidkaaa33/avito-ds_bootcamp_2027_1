@@ -9,7 +9,9 @@ from sklearn.model_selection import StratifiedKFold
 import solve
 from .baseline import digest, file_json, identity, partitions, read_rows, strata
 from .actions import NONE, base_info
+from .nli import REVISION, ASSETS
 from .metrics import VARIANTS
+from .mechanisms import changes
 
 
 def independent_counts(rows, records):
@@ -79,9 +81,47 @@ def previous_nli(rows, train_size, val, work):
     return checks
 
 
+def replay_actions(row, trace, record):
+    ranks, confidence, _ = base_info(trace, row["vertical"])
+    actions = record["actions"]
+    surfaces = actions["surface"]
+    assert surfaces == [*ranks, None] and len(set(surfaces)) == len(surfaces)
+    baseline = ranks[0] if ranks and confidence >= actions["base_cut"] else NONE
+    assert baseline == record["pred"]["A"]
+    for name, values in actions["scores"].items():
+        assert len(values) == len(surfaces)
+        z = np.asarray([-np.inf if x is None else x for x in values])
+        threshold = actions["cut"][name] if actions["cut"][name] is not None else np.inf
+        if name == "F":
+            anchor = surfaces.index(None if baseline == NONE else baseline)
+            assert z[anchor] == 0.0
+            alts = [j for j in range(len(z)) if j != anchor]
+            emitted = baseline
+            if alts:
+                best = max(alts, key=lambda j: z[j])
+                if z[best] > threshold:
+                    emitted = surfaces[best] or NONE
+        else:
+            emitted = NONE
+            if ranks:
+                best = int(np.argmax(z[:-1]))
+                if z[best] - z[-1] >= threshold:
+                    emitted = surfaces[best]
+        assert emitted == record["pred"][name]
+    return len(actions["scores"]) * len(surfaces)
+
+
 def verify(args):
     train, val = read_rows(args.archive)
     rows = train + val
+    for name in ("0", "1", "2", "val"):
+        nli = json.loads((args.work / f"nli-meta-{name}.json").read_text())
+        assert (nli["revision"], nli["weights"], nli["engine"], nli["graph"]) == (
+            REVISION,
+            ASSETS["model.safetensors"],
+            "onnxruntime-fp32",
+            "7d39629484bdad052176a0cff26ffe408d8c2b69c7abd242716fee320badd661",
+        )
     results = json.loads((args.output / "results.json").read_text())
     comparison = json.loads((args.replay / "results.json").read_text())
     assert {k: v for k, v in results.items() if k != "seconds"} == {
@@ -92,7 +132,7 @@ def verify(args):
         path = args.output / (name + ".jsonl")
         assert digest(path) == digest(args.replay / path.name)
         records = {r["i"]: r for r in map(json.loads, path.open())}
-        surfaces_checked = nonservice = 0
+        surfaces_checked = nonservice = raw_action_checks = 0
         if name == "train-oof":
             sources = {}
             for fold, (_, _, held) in enumerate(partitions(train)):
@@ -100,6 +140,19 @@ def verify(args):
                 sources.update((int(i), subset[i]) for i in held)
         else:
             sources = {r["i"]: r for r in map(json.loads, (args.work / "base-val.jsonl").open())}
+        signal_sets = []
+        for expert in ("ru", "nli"):
+            aligned = {}
+            partitions_to_load = (
+                [(str(k), held) for k, (_, _, held) in enumerate(partitions(train))]
+                if name == "train-oof"
+                else [("val", records.keys())]
+            )
+            for part, held in partitions_to_load:
+                values = json.loads((args.work / f"{expert}-{part}.json").read_text())
+                aligned.update((int(i), values[str(i)]) for i in held if str(i) in values)
+            signal_sets.append(aligned)
+        ablations = changes(rows, records, sources, *signal_sets)
         for i, r in records.items():
             row = rows[i]
             assert (r["id"], r["vertical"], r["gold"]) == (row["chat_id"], row["vertical"], row["target"])
@@ -107,6 +160,8 @@ def verify(args):
             if row["vertical"] != "Services":
                 assert len(set(r["pred"].values())) == 1
                 nonservice += 1
+            else:
+                raw_action_checks += replay_actions(row, sources[i], r)
             buyer = [m["text"] for m in json.loads(row["payload"]) if not m["side"]]
             for a in r["pred"].values():
                 if a != NONE:
@@ -125,8 +180,10 @@ def verify(args):
         split_stats[name] = {
             "rows": len(records),
             "identical_nonservices": nonservice,
+            "raw_action_score_checks": raw_action_checks,
             "exact_issued_surface_checks_with_repeats": surfaces_checked,
             "prediction_sha256": digest(path),
+            "paired_ablations": ablations,
         }
     repeats = args.output / "val-repeats.jsonl"
     assert digest(repeats) == digest(args.replay / repeats.name)

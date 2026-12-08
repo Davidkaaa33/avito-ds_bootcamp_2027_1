@@ -18,6 +18,7 @@ class Proposal:
     # its best alternative against the baseline action (which can itself be a price).
     proposed: str
     fallback: str
+    action_scores: tuple = ()
 
 
 def correlations(matrix, columns, is_price):
@@ -127,6 +128,7 @@ class JointRanker:
                 float(z[idx[0]] - z[-1]) if ranking else -math.inf,
                 ranking[0] if ranking else NONE,
                 NONE,
+                tuple(map(float, z)),
             )
         return result
 
@@ -227,11 +229,15 @@ class SwitchModel:
             start += len(alts)
             ranking = tuple(g.prices[j] for j in np.argsort(-raw[:-1], kind="stable"))
             if not alts:
-                result[g.index] = Proposal((), -math.inf, NONE, NONE)
+                result[g.index] = Proposal((), -math.inf, NONE, NONE, (0.0,))
                 continue
             best = alts[int(np.argmax(raw[alts]))]
             result[g.index] = Proposal(
-                ranking, float(raw[best]), g.actions[best] or NONE, g.actions[original] or NONE
+                ranking,
+                float(raw[best]),
+                g.actions[best] or NONE,
+                g.actions[original] or NONE,
+                tuple(map(float, raw)),
             )
         return result
 

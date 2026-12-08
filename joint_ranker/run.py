@@ -87,8 +87,10 @@ def fit_models(groups_by_id, ids, truth, cuts, variants=VARIANTS[1:]):
     train_groups = select(groups_by_id, sorted(ids))
     models = {}
     for variant in variants:
+        started = perf_counter()
         mod = SwitchModel() if variant == "F" else JointRanker(variant)
         models[variant] = mod.fit(train_groups, truth, cuts)
+        mod.fit_seconds = perf_counter() - started
     return models
 
 
@@ -114,7 +116,7 @@ def cut_models(props, truth, cal):
     return thresholds
 
 
-def make_records(rows, info, service, props, base_cut, cut, held, fold):
+def make_records(rows, info, service, props, base_cut, cut, held, fold, *, capture_actions=False):
     result = {}
     for i in held:
         price_ranks, conf = info[i]
@@ -148,6 +150,15 @@ def make_records(rows, info, service, props, base_cut, cut, held, fold):
             "covered": gold != NONE and gold in price_ranks,
             "margins": margins,
         }
+        if capture_actions and i in service:
+            result[int(i)]["actions"] = {
+                "surface": service[i].actions,
+                "base_cut": base_cut[vert],
+                "cut": cut,
+                "scores": {
+                    v: proposals_for_variant[i].action_scores for v, proposals_for_variant in props.items()
+                },
+            }
     return result
 
 
@@ -155,6 +166,7 @@ def crossfit_training(rows, train, work, truth):
     grouping, labels = groups(train), strata(train)
     pooled, outer_features, outer_cut = {}, {}, {}
     audit = []
+    fit_times = []
     for fold, parts in enumerate(partitions(train)):
         fitting, cal, held = parts
         info, service = collect(rows, work, str(fold), parts)
@@ -164,12 +176,15 @@ def crossfit_training(rows, train, work, truth):
         for inside, outside in grouped_subsplit(meta, labels, grouping, 2812 + fold):
             fit_cut.update(service_cuts(outside, cuts_base(rows, info, inside)["Services"]))
         models = fit_models(service, meta, truth, fit_cut)
+        fit_times.append({v: m.fit_seconds for v, m in models.items()})
         tune_base = cuts_base(rows, info, meta)
         tune_props = proposals(models, service, tuning, tune_base["Services"])
         cutoff = cut_models(tune_props, truth, tuning)
         base = cuts_base(rows, info, cal)
         held_props = proposals(models, service, held, base["Services"])
-        output = make_records(rows, info, service, held_props, base, cutoff, held, fold + 1)
+        output = make_records(
+            rows, info, service, held_props, base, cutoff, held, fold + 1, capture_actions=True
+        )
         if pooled.keys() & output.keys():
             raise ValueError("Outer held observations repeated")
         pooled.update(output)
@@ -188,7 +203,7 @@ def crossfit_training(rows, train, work, truth):
         print(f"Finished nested action fold {fold + 1}", flush=True)
     if set(pooled) != set(range(len(train))):
         raise ValueError("Incomplete OOF coverage")
-    return pooled, outer_features, outer_cut, audit
+    return pooled, outer_features, outer_cut, audit, fit_times
 
 
 def validation(rows, train, val, truth, work, models):
@@ -216,7 +231,11 @@ def validation(rows, train, val, truth, work, models):
                     cache[key] = proposals(models, service, parts[2], key)
                 props = cache[key]
                 cutoff = cut_models(props, truth, cal)
-                rec.update(make_records(rows, info, service, props, base, cutoff, held, fold))
+                rec.update(
+                    make_records(
+                        rows, info, service, props, base, cutoff, held, fold, capture_actions=seed == 812
+                    )
+                )
                 thresholds.append({"fold": fold, "baseline": base, "actions": cutoff})
             cohort[seed] = {"thresholds": thresholds, "metrics": summarize(rows, rec)}
             if seed == 812:
@@ -253,7 +272,7 @@ def main(args):
     rows = train + val
     truth = np.asarray([r["target"] for r in rows], dtype=object)
     args.output.mkdir(parents=True, exist_ok=True)
-    pooled, outer, cuts, audit = crossfit_training(rows, train, args.work, truth)
+    pooled, outer, cuts, audit, fit_times = crossfit_training(rows, train, args.work, truth)
     oof_seconds = perf_counter() - start
     # Only each external held row is used in the final supervised action model.
     models = fit_models(outer, sorted(outer), truth, cuts)
@@ -295,6 +314,8 @@ def main(args):
         "val": val_reports,
         "seconds": {
             "outer_actions": oof_seconds,
+            "outer_fit_by_variant": fit_times,
+            "final_fit_by_variant": {v: m.fit_seconds for v, m in models.items()},
             "final_action_fit": final_seconds,
             "validation_and_reports": perf_counter() - start - oof_seconds - final_seconds,
         },
