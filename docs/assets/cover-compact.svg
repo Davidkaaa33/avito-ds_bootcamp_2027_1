@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="452" viewBox="0 0 640 452" role="img" aria-labelledby="heading description">
+  <title id="heading">Цена торга</title>
+  <desc id="description">На примере вымышленного диалога показано, как предложение 12 тысяч становится целевым ценовым фрагментом.</desc>
+  <defs>
+    <linearGradient id="background" x1="0%" y1="100%" x2="95%" y2="0%">
+      <stop stop-color="#10181A"/>
+      <stop offset="1" stop-color="#26351F"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#D3E5C2" stroke-opacity=".14"/>
+    </pattern>
+    <clipPath id="frame"><rect x="1" y="1" width="638" height="450" rx="24"/></clipPath>
+  </defs>
+
+  <rect x="1" y="1" width="638" height="450" rx="24" fill="url(#background)" stroke="#4F6047"/>
+  <g clip-path="url(#frame)">
+    <path d="M422 -1H641V452H310Z" fill="url(#grid)" opacity=".55"/>
+    <path d="M422 -1 310 452" stroke="#C1F77D" stroke-opacity=".19"/>
+  </g>
+
+  <g font-family="DejaVu Sans, sans-serif">
+    <rect x="36" y="38" width="9" height="9" rx="2" fill="#C5F77F"/>
+    <text x="58" y="47" fill="#D3E6CC" font-size="17" font-weight="700" letter-spacing="1.5">AVITO DS BOOTCAMP 2027</text>
+    <text x="33" y="119" fill="#F3F4EC" font-size="66" font-weight="700" letter-spacing="-3.5">Цена <tspan fill="#C5F77F">торга</tspan></text>
+    <text x="37" y="155" fill="#E2E9DA" font-size="21">Из диалога в точный ценовой фрагмент</text>
+
+    <rect x="33" y="181" width="574" height="237" rx="20" fill="#0F1817" stroke="#5C7057"/>
+    <path d="M33 223h574" stroke="#35453B"/>
+    <text x="54" y="207" fill="#CBD8C7" font-size="16" font-weight="700" letter-spacing="1.1">ВЫМЫШЛЕННЫЙ ДИАЛОГ</text>
+    <g fill="#B5C9AE" font-size="18">
+      <text x="54" y="251">Покупатель</text>
+      <text x="54" y="287">Продавец</text>
+      <text x="54" y="323">Покупатель</text>
+    </g>
+    <g fill="#F1F4ED" font-size="20">
+      <text x="223" y="251">Возьму за 10 000 ₽</text>
+      <text x="223" y="287">За 15 000 ₽ отдам</text>
+      <text x="223" y="323">Могу до</text>
+    </g>
+    <rect x="316" y="302" width="130" height="29" rx="6" fill="#C5F77F"/>
+    <text x="327" y="323" fill="#172112" font-size="19" font-weight="700">12 тысяч</text>
+    <path d="M381 333v13" stroke="#A8D978" stroke-width="1.4" stroke-dasharray="3 3"/>
+    <rect x="53" y="352" width="534" height="47" rx="10" fill="#202E23" stroke="#668255"/>
+    <text x="69" y="381" fill="#B5C9AE" font-family="DejaVu Sans Mono, monospace" font-size="18">target_price</text>
+    <text x="569" y="384" text-anchor="end" fill="#C5F77F" font-size="28" font-weight="700">12 тысяч</text>
+  </g>
+</svg>
