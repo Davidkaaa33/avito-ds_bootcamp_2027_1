@@ -1,6 +1,6 @@
 """Reproduce the three grouped baseline fits and preserve both CatBoost scores."""
+
 import argparse
-from collections import defaultdict
 import hashlib
 import json
 from pathlib import Path
@@ -114,9 +114,14 @@ def index_hash(indices, rows):
 
 
 def manifest(rows, fit, cal, held):
-    return {"archive": ARCHIVE, "baseline": BASELINE, "source_sha256": source_hashes(),
-            "partition_sha256": [index_hash(part, rows) for part in (fit, cal, held)],
-            "sizes": list(map(len, (fit, cal, held))), "version": 1}
+    return {
+        "archive": ARCHIVE,
+        "baseline": BASELINE,
+        "source_sha256": source_hashes(),
+        "partition_sha256": [index_hash(part, rows) for part in (fit, cal, held)],
+        "sizes": list(map(len, (fit, cal, held))),
+        "version": 1,
+    }
 
 
 def scores_for_split(fitting, inputs, lexical, generator, trees, presence):
@@ -133,8 +138,12 @@ def scores_for_split(fitting, inputs, lexical, generator, trees, presence):
         if list(buyer) != list(lexical[key]):
             raise ValueError("Buyer candidate order or exact surface diverged from baseline")
         prices = {p: [v, tree[key][p], seeds[0][key][p], seeds[1][key][p]] for p, v in lexical[key].items()}
-        yield {"i": int(key), "p": float(presence[n]), "prices": prices,
-               "mentions": mentions if row["vertical"] == "Services" else []}
+        yield {
+            "i": int(key),
+            "p": float(presence[n]),
+            "prices": prices,
+            "mentions": mentions if row["vertical"] == "Services" else [],
+        }
 
 
 def prepare(archive, work, number):
@@ -166,8 +175,10 @@ def prepare(archive, work, number):
                 trace["id"] = rows[trace["i"]]["chat_id"]
                 out.write(json.dumps(trace, ensure_ascii=False, allow_nan=False) + "\n")
     dest.with_suffix(".tmp").replace(dest)
-    file_json(dest.with_suffix(".json"), {**meta, "trace_sha256": digest(dest), "seconds": perf_counter()-start})
-    print(f"Finished {number} in {perf_counter()-start:.1f} s", flush=True)
+    file_json(
+        dest.with_suffix(".json"), {**meta, "trace_sha256": digest(dest), "seconds": perf_counter() - start}
+    )
+    print(f"Finished {number} in {perf_counter() - start:.1f} s", flush=True)
 
 
 def load_traces(work, name, rows, parts):
@@ -192,5 +203,5 @@ if __name__ == "__main__":
     parser.add_argument("--fold", choices=["0", "1", "2", "val", "all"], default="all")
     args = parser.parse_args()
     args.work.mkdir(exist_ok=True, parents=True)
-    for fold in (["0", "1", "2", "val"] if args.fold == "all" else [args.fold]):
+    for fold in ["0", "1", "2", "val"] if args.fold == "all" else [args.fold]:
         prepare(args.archive, args.work, fold)
