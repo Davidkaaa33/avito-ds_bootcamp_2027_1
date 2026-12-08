@@ -171,6 +171,7 @@ class ValidationTests(unittest.TestCase):
     def test_paired_draws_agree_with_naive_group_bootstrap_and_are_model_invariant(self):
         import numpy as np
         from findings.benchmark import counts
+        from findings.measure import comparison_intervals
         from solve_improved import grouped_ids
 
         rows = [
@@ -193,6 +194,11 @@ class ValidationTests(unittest.TestCase):
         rec = {i: {k: {"pred": p[i]} for k, p in outputs.items()} for i in range(len(rows))}
         ab = intervals(rows, rec, "AB", 321)["B-A"]
         self.assertEqual(ab, intervals(rows, rec, "ABC", 321)["B-A"])
+        extra = comparison_intervals(rows, rec, "ABC", 321)
+        self.assertEqual(extra["intervals"]["B-A"], ab)
+        self.assertEqual(
+            set(extra["paired_vertical_intervals"]["B-A"]), {"Goods", "Transport", "Realty", "Services"}
+        )
         grp = grouped_ids(rows)
         bags = [np.flatnonzero(grp == j) for j in np.unique(grp)]
         draws = np.random.default_rng(812).integers(len(bags), size=(321, len(bags)), dtype=np.int32)

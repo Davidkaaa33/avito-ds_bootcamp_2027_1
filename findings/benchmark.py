@@ -14,7 +14,7 @@ from .common import ARCHIVE, VERT, archived_code, data, digest, load, splits, st
 from .csv_metric import read_score
 from .evaluate import make_options
 from .fit import fit_one
-from .measure import intervals
+from .measure import comparison_intervals
 
 MODELS = "ABC"
 ROTATIONS = tuple(range(5))
@@ -262,8 +262,7 @@ def compare(rows, paths, ids, with_intervals=True):
     }
     if with_intervals:
         rec = {i: {k: {"pred": a[i]} for k, a in outputs.items()} for i in ids}
-        result["intervals"] = intervals(rows, rec, list(outputs))
-        result["absolute_intervals"] = intervals(rows, rec, list(outputs), absolute=True)
+        result.update(comparison_intervals(rows, rec, list(outputs)))
     return result
 
 

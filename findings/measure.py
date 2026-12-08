@@ -40,7 +40,7 @@ def metrics(rows, records, name, reference="A"):
     return result
 
 
-def intervals(rows, records, names, draws=10000, *, absolute=False):
+def bootstrap_vertical_f1(rows, records, names, draws):
     from solve_improved import grouped_ids
 
     ids = sorted(records)
@@ -64,18 +64,37 @@ def intervals(rows, records, names, draws=10000, *, absolute=False):
         codes = row_type[index] + len(vectors) * np.arange(batch)[:, None]
         weights = np.bincount(codes.ravel(), minlength=batch * len(vectors)).reshape(batch, len(vectors))
         totals = (weights @ vectors).reshape(-1, len(names), 4, 3)
-        scores.append(
-            (2 * totals[:, :, :, 2] / np.maximum(1, totals[:, :, :, 0] + totals[:, :, :, 1])).mean(
-                axis=-1
-            )
-        )
-    arr = np.vstack(scores)
+        scores.append(2 * totals[:, :, :, 2] / np.maximum(1, totals[:, :, :, 0] + totals[:, :, :, 1]))
+    return np.vstack(scores)
+
+
+def macro_intervals(arr, names, absolute):
     if absolute:
         return {name: np.quantile(arr[:, j], [0.025, 0.975]).tolist() for j, name in enumerate(names)}
     return {
         f"{a}-{b}": np.quantile(arr[:, j] - arr[:, k], [0.025, 0.975]).tolist()
         for j, a in enumerate(names)
         for k, b in enumerate(names[:j])
+    }
+
+
+def intervals(rows, records, names, draws=10000, *, absolute=False):
+    macro = bootstrap_vertical_f1(rows, records, names, draws).mean(axis=-1)
+    return macro_intervals(macro, names, absolute)
+
+
+def comparison_intervals(rows, records, names, draws=10000):
+    per_vertical = bootstrap_vertical_f1(rows, records, names, draws)
+    macro = per_vertical.mean(axis=-1)
+    vertical = {}
+    for j, a in enumerate(names):
+        for k, b in enumerate(names[:j]):
+            pair = np.quantile(per_vertical[:, j] - per_vertical[:, k], [0.025, 0.975], axis=0)
+            vertical[f"{a}-{b}"] = {name: pair[:, col].tolist() for col, name in enumerate(VERT)}
+    return {
+        "intervals": macro_intervals(macro, names, False),
+        "absolute_intervals": macro_intervals(macro, names, True),
+        "paired_vertical_intervals": vertical,
     }
 
 

@@ -12,6 +12,7 @@ from .common import SEEDS, VERT, archived_code, data, digest, load, splits, stra
 from .distribution import duplicates, standardize_prevalence
 from .evaluate import evaluated_fold, make_options, records
 from .benchmark import clean_mask, counts, prepare
+from .measure import comparison_intervals
 
 
 def adapter_round_trip(work, train, val, parts):
@@ -107,6 +108,7 @@ def run(a):
         for part_name in ["train", "full", "clean"]
     }
     o = records(out / "train-oof.jsonl")
+    train_intervals = comparison_intervals(rows, o, list("ABC"))
     checks = {"train": [], "val": []}
     for f in range(5):
         _, c, h = part[str(f)]
@@ -171,6 +173,7 @@ def run(a):
     return {
         "held_target_inversion": checks,
         "score_controls": controls,
+        "oof_paired_vertical_intervals": train_intervals["paired_vertical_intervals"],
         "prevalence": profile,
         "standardized_prevalence": standardized,
         "duplicates": dupe,
