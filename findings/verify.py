@@ -97,6 +97,9 @@ def run(a):
         sizes = [len(sets[i] & sets[j]) for i, j in ((0, 1), (0, 2), (1, 2))]
         assert sizes == [0, 0, 0]
         intersections.append(sizes)
+    from .measure import intervals
+
+    absolute = {}
     stats = {}
     coverage = {}
     for name in ["train-oof", "val-full-812", "val-clean-812"]:
@@ -110,6 +113,7 @@ def run(a):
                 pred = r[v]["pred"]
                 assert pred == "NONE" or any(pred in txt for txt in buyer)
                 checked += pred != "NONE"
+        absolute[name] = intervals(rows, rec, "ABC", absolute=True)
         stats[name] = {"rows": len(rec), "issued_surfaces": checked, "sha256": digest(path)}
     for cohort in ("full", "clean"):
         for seed in SEEDS:
@@ -136,6 +140,7 @@ def run(a):
     return {
         "matched_original_repetitions": len(SEEDS),
         "exact_csv_scores": independent_csv,
+        "absolute_macro_intervals": absolute,
         "train_group_intersections": intersections,
         "verified": stats,
         "missing_positive_training_groups": coverage,

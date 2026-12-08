@@ -40,7 +40,7 @@ def metrics(rows, records, name, reference="A"):
     return result
 
 
-def intervals(rows, records, names, draws=10000):
+def intervals(rows, records, names, draws=10000, *, absolute=False):
     from solve_improved import grouped_ids
 
     ids = sorted(records)
@@ -66,6 +66,8 @@ def intervals(rows, records, names, draws=10000):
             )
         )
     arr = np.vstack(scores)
+    if absolute:
+        return {name: np.quantile(arr[:, j], [0.025, 0.975]).tolist() for j, name in enumerate(names)}
     return {
         f"{a}-{b}": np.quantile(arr[:, j] - arr[:, k], [0.025, 0.975]).tolist()
         for j, a in enumerate(names)

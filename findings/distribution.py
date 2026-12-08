@@ -1,7 +1,7 @@
 """Measure label and dialogue shifts and export a separate blind training-only review sheet."""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import csv
 import hashlib
 import json
@@ -76,7 +76,14 @@ def duplicates(rows, n):
                     "messages": json.loads(rows[ii[0]]["payload"]),
                 }
             )
+        unavoidable = 0
+        for ii in bad:
+            block = defaultdict(Counter)
+            for i in ii:
+                block[(rows[i]["vertical"], exact(rows[i]))][rows[i]["target"]] += 1
+            unavoidable += sum(sum(y.values()) - max(y.values()) for y in block.values())
         out[name] = {
+            "minimum_exact_errors_with_same_text_and_vertical": unavoidable,
             "repeat_groups": len(repeats),
             "repeat_rows": sum(map(len, repeats)),
             "conflicting_groups": len(bad),

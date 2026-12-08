@@ -9,7 +9,7 @@ from .measure import summary, metrics
 
 def grid(rows, tr, ids):
     lexical, tree, presence, *_ = maps(rows, tr, ids)
-    local = [dict(rows[i], chat_id=str(i)) for i in ids]
+    local = [{"chat_id": str(i), "vertical": rows[i]["vertical"]} for i in ids]
     raw = {w: solve.best_prices(local, lexical, tree, w) for w in solve.WEIGHTS}
     combined = {w: (p, solve.add_presence(local, z, presence)) for w, (p, z) in raw.items()}
     return raw, combined

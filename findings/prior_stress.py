@@ -3,8 +3,9 @@
 import argparse
 from pathlib import Path
 import sys
+import subprocess
 import numpy as np
-from .common import SEEDS, archived_code, data, splits, strata, write_json
+from .common import JOINT, SEEDS, archived_code, data, splits, strata, write_json
 from .evaluate import records
 from .measure import metrics, summary
 
@@ -12,7 +13,22 @@ from .measure import metrics, summary
 def run(args):
     from solve_improved import grouped_ids, fold_indices
 
-    sys.path.insert(0, str(args.joint_checkout.resolve()))
+    checkout = args.joint_checkout.resolve()
+
+    def commit(root):
+        return subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+    if commit(checkout) != JOINT:
+        pinned = (args.work / "joint-pinned-checkout").resolve()
+        if not pinned.exists():
+            subprocess.run(
+                ["git", "-C", str(checkout), "worktree", "add", "--detach", str(pinned), JOINT],
+                check=True,
+            )
+        checkout = pinned
+    if commit(checkout) != JOINT:
+        raise ValueError("Unexpected joint ranker commit")
+    sys.path.insert(0, str(checkout))
     import joint_ranker.run as old
     from joint_ranker.baseline import partitions
 

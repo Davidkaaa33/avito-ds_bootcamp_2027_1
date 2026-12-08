@@ -37,7 +37,7 @@ def make_options(rows, traces, ids):
     from solve_improved import CONFIGURATIONS, score_dialogues
     from realty_gate import blend_realty_gate
 
-    addressed = [dict(rows[i], chat_id=str(i)) for i in ids]
+    addressed = [{"chat_id": str(i), "vertical": rows[i]["vertical"]} for i in ids]
     components = maps(rows, traces, ids)
     options = {c: score_dialogues(addressed, *components[:-1], c) for c in CONFIGURATIONS}
     choices = {
