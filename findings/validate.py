@@ -41,7 +41,7 @@ def run(archive, work, replay_only):
     step("threshold_transfer")
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--work", type=Path, required=True)
@@ -52,3 +52,7 @@ if __name__ == "__main__":
     )
     a = parser.parse_args()
     run(a.archive, a.work.absolute(), a.replay_only)
+
+
+if __name__ == "__main__":
+    main()
