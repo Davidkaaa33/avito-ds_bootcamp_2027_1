@@ -60,6 +60,8 @@ class ActionTest(unittest.TestCase):
         self.assertEqual(g.prices, ())
         self.assertEqual(g.fixed(-200), 0)
         self.assertEqual(g.labels("2 000").sum(), 0)
+        self.assertGreater(g.context[-1, 12], 0)
+        self.assertEqual(g.context[-1, 13], 1)
 
     def test_seller_and_obsolete_probe_cannot_create_action(self):
         row, t, ru, nli = example()

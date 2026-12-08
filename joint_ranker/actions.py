@@ -201,6 +201,18 @@ def context_rows(turns, trace, ranked):
         array = np.stack(features)
         none[12] = array[:, 12].min()
         none[13:] = array[:, 13:].max(axis=0)
+    else:
+        # A forced refusal still has dialogue context, even with no buyer price to score.
+        buyer_lengths = []
+        previous_seller = ""
+        for turn in turns:
+            if turn["side"]:
+                previous_seller = turn["text"]
+            else:
+                buyer_lengths.append(len(turn["text"]))
+                none[13] = max(none[13], len(turn["text"].strip()) <= 15)
+                none[14] = max(none[14], bool(BUDGET_REQUEST.search(previous_seller)))
+        none[12] = min(buyer_lengths, default=0)
     return np.array([*features, none])
 
 

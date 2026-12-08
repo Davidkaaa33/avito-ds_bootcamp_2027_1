@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 from time import perf_counter
+from unittest.mock import patch
 from zipfile import ZipFile
 
 import numpy as np
@@ -124,7 +125,7 @@ def manifest(rows, fit, cal, held):
     }
 
 
-def scores_for_split(fitting, inputs, lexical, generator, trees, presence):
+def scores_for_split(inputs, lexical, generator, trees, presence):
     frame, chat, surface, _ = model.extract_rows(inputs, generator)
     pool = Pool(frame, cat_features=list(model.CATEGORICAL))
     probs = [m.predict_proba(pool)[:, 1] for m in trees]
@@ -144,6 +145,51 @@ def scores_for_split(fitting, inputs, lexical, generator, trees, presence):
             "prices": prices,
             "mentions": mentions if row["vertical"] == "Services" else [],
         }
+
+
+def fit_with_checkpoints(fitting, work, provenance):
+    # Keep the production model constructor, learning parameters and training pool.
+    # Only CatBoost's local I/O is enabled so interrupted long fits can resume.
+    fingerprint = hashlib.sha256(json.dumps(provenance, sort_keys=True).encode()).hexdigest()
+    root = (work / "tree-checkpoints" / fingerprint).resolve()
+    original = model.CatBoostClassifier
+
+    def checkpointed(**parameters):
+        seed = parameters["random_seed"]
+        directory = root / str(seed)
+        directory.mkdir(parents=True, exist_ok=True)
+        learner = original(**parameters)
+        saved = directory / "model.cbm"
+        complete = directory / "complete.json"
+        fit_original = learner.fit
+
+        def fit(pool):
+            if (
+                complete.exists()
+                and saved.exists()
+                and json.loads(complete.read_text())["sha256"] == digest(saved)
+            ):
+                learner.load_model(saved)
+                return learner
+            learner.set_params(
+                allow_writing_files=True,
+                train_dir=str(directory),
+                save_snapshot=True,
+                snapshot_file="progress.snapshot",
+                snapshot_interval=30,
+            )
+            fit_original(pool)
+            temporary = directory / "model.tmp"
+            learner.save_model(temporary, format="cbm")
+            temporary.replace(saved)
+            file_json(complete, {"sha256": digest(saved), "fit_fingerprint": fingerprint})
+            return learner
+
+        learner.fit = fit
+        return learner
+
+    with patch.object(model, "CatBoostClassifier", checkpointed):
+        return model.fit(fitting, (293, 937))
 
 
 def prepare(archive, work, number):
@@ -168,10 +214,10 @@ def prepare(archive, work, number):
     inputs = [[without_gold(rows[i], i) for i in ids] for ids in (a, b)]
     lexical = lexical_rank.fit_and_score(fitting, *inputs)
     presence = fit_presence(fitting, *inputs)
-    generator, trees = model.fit(fitting, (293, 937))
+    generator, trees = fit_with_checkpoints(fitting, work, meta)
     with dest.with_suffix(".tmp").open("w") as out:
         for slot, data, ps in zip(("val", "test"), inputs, presence, strict=True):
-            for trace in scores_for_split(fitting, data, lexical[slot], generator, trees, ps):
+            for trace in scores_for_split(data, lexical[slot], generator, trees, ps):
                 trace["id"] = rows[trace["i"]]["chat_id"]
                 out.write(json.dumps(trace, ensure_ascii=False, allow_nan=False) + "\n")
     dest.with_suffix(".tmp").replace(dest)
