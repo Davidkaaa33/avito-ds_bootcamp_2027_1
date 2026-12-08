@@ -167,5 +167,65 @@ class OriginalObjectiveTests(unittest.TestCase):
         self.assertEqual(counts["Goods"]["distinct_lower_own_dialogues"], 0)
 
 
+class ValidationTests(unittest.TestCase):
+    def test_group_closure_uses_both_played_role_and_identifier(self):
+        from findings.benchmark import clean_mask
+
+        one = dialogue((False, "  Готов  дать 200  "))
+        two = dict(dialogue((False, "другой текст")), chat_id="q")
+        val = [
+            dict(dialogue((False, "готов дать 200")), chat_id="z"),
+            dict(dialogue((False, "новый текст")), chat_id="z"),
+            dict(dialogue((True, "готов дать 200")), chat_id="seller"),
+        ]
+        _, mask = clean_mask([one, two], val)
+        self.assertEqual(list(mask), [False, False, True])
+
+    def test_held_rejects_label_before_scoring(self):
+        from findings.benchmark import make_predictions
+
+        with self.assertRaisesRegex(ValueError, "expose labels"):
+            make_predictions([dialogue((False, "300"), gold="300")], {}, [0], {})
+
+    def test_official_counts_treat_whitespace_and_wrong_price_exactly(self):
+        from findings.benchmark import counts
+
+        rows = [
+            dialogue((False, "1 000 рублей"), gold="1 000"),
+            dialogue((False, "2 000 рублей"), gold="2 000"),
+            dialogue((False, "1000"), gold="NONE"),
+        ]
+        p = {"ref": ["1 000", "NONE", "NONE"], "new": ["1000", "2 000", "1000"]}
+        d = counts(rows, p, [0, 1, 2], "new", "ref")["verticals"]["Goods"]
+        self.assertEqual((d["P"], d["T"], d["C"], d["F1"]), (3, 2, 1, 0.4))
+        self.assertEqual((d["fixed"], d["regressed"], d["wrong_span"], d["wrong_on_none"]), (1, 2, 1, 1))
+
+    def test_no_gold_in_future_model_input_and_no_crossfold_csv(self):
+        import csv
+        import numpy as np
+        from findings.validation_folds import export, assemble
+
+        rows = [dict(dialogue((False, str(10 + i)), gold=str(10 + i)), chat_id=str(i)) for i in range(5)]
+        parts = {
+            str(i): (np.array([(i + 1) % 5]), np.array([(i + 2) % 5]), np.array([i])) for i in range(5)
+        }
+        parts["val"] = (np.arange(5), np.array([], int), np.array([], int))
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            export(rows, parts, "train-oof", 0, path)
+            with (path / "evaluation.csv").open() as f:
+                reader = csv.DictReader(f)
+                self.assertNotIn("target", reader.fieldnames)
+                self.assertEqual([r["row"] for r in reader], ["0"])
+            for i in range(5):
+                (path / f"fold-{i}.csv").write_text(f"row,chat_id,target_price\n{i},{i},{10 + i}\n")
+            assemble(rows, parts, path, path / "oof.csv")
+            self.assertEqual(len((path / "oof.csv").read_text().splitlines()), 6)
+            (path / "fold-1.csv").write_text("row,chat_id,target_price\n2,2,12\n")
+            with self.assertRaisesRegex(ValueError, "Unexpected row"):
+                assemble(rows, parts, path, path / "bad.csv")
+            self.assertFalse((path / "bad.csv").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
