@@ -174,7 +174,7 @@ def nested_evaluation(val, options, seeds):
     }
 
 
-def fit_and_predict(train, val, test, seeds=DEFAULT_SEEDS):
+def fit_score_options(train, val, test):
     lexical = fit_and_score(train, val, test)
     generator, tree_models = fit(train, (293, 937))
     val_tree = tree_logits(val, evaluate_candidates(val, generator, tree_models))
@@ -194,10 +194,14 @@ def fit_and_predict(train, val, test, seeds=DEFAULT_SEEDS):
         )
         for config in CONFIGURATIONS
     }
+    test_components = lexical["test"], test_tree, test_presence, grouped["test"], pairwise["test"]
+    return options, test_components
+
+
+def fit_and_predict(train, val, test, seeds=DEFAULT_SEEDS):
+    options, test_components = fit_score_options(train, val, test)
     selected, thresholds, report = nested_evaluation(val, options, seeds)
-    spans, confidence = score_dialogues(
-        test, lexical["test"], test_tree, test_presence, grouped["test"], pairwise["test"], selected,
-    )
+    spans, confidence = score_dialogues(test, *test_components, selected)
     verticals = np.asarray([row["vertical"] for row in test])
     return apply_thresholds(verticals, spans, confidence, thresholds), report
 
