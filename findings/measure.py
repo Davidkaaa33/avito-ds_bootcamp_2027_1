@@ -46,7 +46,7 @@ def intervals(rows, records, names, draws=10000, *, absolute=False):
     ids = sorted(records)
     group = grouped_ids([rows[i] for i in ids])
     _, group = np.unique(group, return_inverse=True)
-    # Identical contribution vectors are exchangeable under group bootstrap.
+    # Each row of fields is one indivisible dialogue group.
     fields = np.zeros((group.max() + 1, len(names), 4, 3), dtype=np.int32)
     for g, i in zip(group, ids):
         v = VERT.index(rows[i]["vertical"])
@@ -54,11 +54,15 @@ def intervals(rows, records, names, draws=10000, *, absolute=False):
         for k, name in enumerate(names):
             p = records[i][name]["pred"]
             fields[g, k, v] += [p != "NONE", y != "NONE", p == y and p != "NONE"]
-    vectors, count = np.unique(fields.reshape(len(fields), -1), axis=0, return_counts=True)
+    vectors, row_type = np.unique(fields.reshape(len(fields), -1), axis=0, return_inverse=True)
     rng = np.random.default_rng(812)
     scores = []
-    for start in range(0, draws, 512):
-        weights = rng.multinomial(len(fields), count / len(fields), size=min(draws - start, 512))
+    for start in range(0, draws, 64):
+        batch = min(64, draws - start)
+        # Draw actual group indices so adding another model cannot change the paired sample.
+        index = rng.integers(len(fields), size=(batch, len(fields)), dtype=np.int32)
+        codes = row_type[index] + len(vectors) * np.arange(batch)[:, None]
+        weights = np.bincount(codes.ravel(), minlength=batch * len(vectors)).reshape(batch, len(vectors))
         totals = (weights @ vectors).reshape(-1, len(names), 4, 3)
         scores.append(
             (2 * totals[:, :, :, 2] / np.maximum(1, totals[:, :, :, 0] + totals[:, :, :, 1])).mean(

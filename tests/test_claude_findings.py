@@ -168,6 +168,43 @@ class OriginalObjectiveTests(unittest.TestCase):
 
 
 class ValidationTests(unittest.TestCase):
+    def test_paired_draws_agree_with_naive_group_bootstrap_and_are_model_invariant(self):
+        import numpy as np
+        from findings.benchmark import counts
+        from solve_improved import grouped_ids
+
+        rows = [
+            dict(
+                dialogue(
+                    (False, f"Цена {100 + i}"),
+                    gold=str(100 + i) if i % 2 else "NONE",
+                    vertical=("Goods", "Transport", "Realty", "Services")[i % 4],
+                ),
+                chat_id=str(i),
+            )
+            for i in range(20)
+        ]
+        rows.append(rows[1].copy())
+        outputs = {
+            "A": [r["target"] if i % 3 else "NONE" for i, r in enumerate(rows)],
+            "B": [r["target"] if i % 5 else "NONE" for i, r in enumerate(rows)],
+            "C": [str(100 + i) for i in range(len(rows))],
+        }
+        rec = {i: {k: {"pred": p[i]} for k, p in outputs.items()} for i in range(len(rows))}
+        ab = intervals(rows, rec, "AB", 321)["B-A"]
+        self.assertEqual(ab, intervals(rows, rec, "ABC", 321)["B-A"])
+        grp = grouped_ids(rows)
+        bags = [np.flatnonzero(grp == j) for j in np.unique(grp)]
+        draws = np.random.default_rng(812).integers(len(bags), size=(321, len(bags)), dtype=np.int32)
+        delta = []
+        for draw in draws:
+            sample = np.concatenate([bags[j] for j in draw])
+            delta.append(
+                counts(rows, outputs, sample, "B", "A")["macro_f1"]
+                - counts(rows, outputs, sample, "A", "A")["macro_f1"]
+            )
+        np.testing.assert_allclose(ab, np.quantile(delta, [0.025, 0.975]))
+
     def test_bad_csv_cannot_silently_truncate_a_price(self):
         from findings.csv_metric import read_score
 
