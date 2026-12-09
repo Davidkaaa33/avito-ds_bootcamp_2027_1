@@ -1,0 +1,103 @@
+--- rank_v2.py
++++ rank_v3.py
+@@ -4,7 +4,7 @@
+ import numpy as np,pandas as pd
+ from sklearn.feature_extraction.text import TfidfVectorizer
+ from sklearn.linear_model import LogisticRegression
+-from sklearn.model_selection import StratifiedKFold
++from sklearn.model_selection import StratifiedKFold, StratifiedGroupKFold
+ from catboost import CatBoostClassifier, CatBoostRanker, Pool
+ from cpu_rank import Gen, norm, PH, numval, CUES, metric
+ 
+@@ -44,6 +44,31 @@
+ def clean(t):return PH.sub(' PLACE ',t.lower().replace('ё','е'))
+ def tok(t):return WORD.findall(t)
+ def ng(t,n):return (t[i:i+n] for i in range(len(t)-n+1))
++
++def payload_signature(payload):
++ turns=json.loads(payload)
++ return tuple((bool(x['side']),re.sub(r'\s+',' ',x['text'].casefold().replace('ё','е')).strip()) for x in turns)
++
++def group_ids(df):
++ parent=list(range(len(df)))
++ def find(i):
++  while parent[i]!=i:
++   parent[i]=parent[parent[i]];i=parent[i]
++  return i
++ seen={}
++ for i,row in enumerate(df.itertuples(index=False)):
++  for key in (('chat',row.chat_id),('payload',payload_signature(row.payload))):
++   if key in seen:
++    a,b=find(i),find(seen[key])
++    if a!=b:parent[b]=a
++   else:seen[key]=i
++ return np.asarray([find(i) for i in range(len(df))],dtype=np.int32)
++
++def hit_quality(left,right,text,prev,nxt):
++ contexts=(left[-55:],right[:55],text,prev[-100:],nxt[:100])
++ weights=(1.8,1.8,0.7,0.5,0.5)
++ cue_weights=(2.0,1.8,1.0,0.9,0.25,1.5,-1.8,-1.5,1.3,1.4,0.45)
++ return float(sum(w*cw*bool(p.search(ctx)) for ctx,w in zip(contexts,weights) for p,cw in zip(CUES,cue_weights)))
+ def boundary_analyzer(doc):
+  l,s,r,prev,nxt,turn,v=doc.split('\x01')
+  features=['vert:'+v,'shape:'+s,'shape:'+v+':'+s]
+@@ -71,17 +96,29 @@
+     if s and s!='NONE':cand.setdefault(s,[]).append((i,a,b))
+   chat=' '.join((' S ' if side else ' B ')+n for n,side in zip(ns,sides)); chatdocs.append('V'+str(v)+' '+chat[:900]+' '+chat[-1600:]); vals={s:numval(s) for s in cand};maxv=max(vals.values(),default=1);allprices=[numval(x) for t in texts for x in re.findall(r'\d+(?:[., ]\d+)*',t)];sellerprices=[numval(x) for t,side in zip(texts,sides) if side for x in re.findall(r'\d+(?:[., ]\d+)*',t)];
+   for s,hits in cand.items():
+-   i,a,b=hits[-1];t=texts[i];left=t[max(0,a-100):a];right=t[b:b+100];prev=' '.join(ns[max(0,i-2):i])[-300:];nxt=' '.join(ns[i+1:i+3])[:240];p=norm(left);q=norm(right);sh=shape(s);value=vals[s]
++   hit_rows=[]
++   for hi,(ti,ha,hb) in enumerate(hits):
++    ht=texts[ti];hl=ht[max(0,ha-100):ha];hr=ht[hb:hb+100]
++    hp=' '.join(ns[max(0,ti-2):ti])[-300:];hn=' '.join(ns[ti+1:ti+3])[:240]
++    hit_rows.append((hit_quality(hl,hr,ht,hp,hn),ti,ha,hb,hl,hr,hp,hn))
++   best_hit=max(range(len(hit_rows)),key=lambda k:(hit_rows[k][0],hit_rows[k][1]))
++   quality=np.asarray([x[0] for x in hit_rows],dtype=np.float32)
++   _,i,a,b,left,right,prev,nxt=hit_rows[best_hit]
++   t=texts[i];p=norm(left);q=norm(right);sh=shape(s);value=vals[s]
+    docs[0].append('\x01'.join(z.replace('\x01',' ') for z in (p,sh,q,prev,nxt,ns[i][:500],str(v))))
+    docs[1].append('V'+str(v)+' PREV '+prev+' CUR '+p+' PRICE '+sh+' ENDPRICE '+q+' NEXT '+nxt)
+    feat=[v,i/max(1,len(ts)-1),a/max(1,len(t)),b/max(1,len(t)),len(t),len(s),len(hits),len(cand),len(ts),np.log1p(value),value/max(1,maxv),sum(x>value for x in vals.values()),sum(x==value for x in vals.values()),sum(c.isdigit() for c in s),sum(c.isalpha() for c in s),int(bool(re.search(r'[₽$€]',s))),int(bool(re.search(r'[.,]',s))),int(' ' in s),int(not left.strip()),int(not right.strip()),int('?' in t),int(sides[i-1]) if i else -1,int(sides[i+1]) if i+1<len(ts) else -1,int(a>0 and t[a-1].isalnum()),int(b<len(t) and t[b].isalnum()),int(any(s in txt for txt,side in zip(texts,sides) if side)),sum(not side for side in sides),sum(side for side in sides),int(i==hits[0][0]),hits[0][0]/max(1,len(ts)-1),sum(s in x and x!=s for x in cand),sum(x in s and x!=s for x in cand),np.log1p(max(sellerprices,default=0)),np.log1p(max(allprices,default=0)),sum(x==value for x in sellerprices),int(value in (1,2,3,4,5,6,7,8,9,10,12,24,100)),int(1900<=value<=2030),int(value%100==0),int(value%1000==0)]
++   feat.extend([float(quality.max()),float(quality.mean()),float(quality.min()),
++                float(quality.std()),float(quality.max()-quality.mean()),
++                float(quality[0]),float(quality[-1]),best_hit/max(1,len(hits)-1),
++                float(best_hit==0),float(best_hit==len(hits)-1)])
+    for pat in CUES:feat.extend([bool(pat.search(z)) for z in [left[-40:],right[:40],t,prev,nxt,chat]])
+    f.append(feat);y.append(s==gold);g.append(rid);spans.append(s)
+   starts.append(len(spans))
+  return docs,chatdocs,np.asarray(f,np.float32),np.asarray(y,np.int8),np.asarray(g,np.int32),np.asarray(spans,object),np.asarray(starts)
+ 
+ def lexical(d,frames):
+- train=frames[0];y=d[0][3];g=d[0][4];folds=list(StratifiedKFold(4,shuffle=True,random_state=42).split(train,train.vertical+'_'+(train.target!='NONE').astype(str)));outs=[[],[],[]]
++ train=frames[0];y=d[0][3];g=d[0][4];strata=(train.vertical+'_'+(train.target!='NONE').astype(str)).values;row_groups=group_ids(train);folds=list(StratifiedGroupKFold(4,shuffle=True,random_state=42).split(train,strata,row_groups));outs=[[],[],[]]
+  for field,vec in [(0,TfidfVectorizer(analyzer=boundary_analyzer,min_df=3,max_features=130000,sublinear_tf=True,dtype=np.float32)),(1,TfidfVectorizer(analyzer='char',ngram_range=(2,4),min_df=3,max_features=100000,sublinear_tf=True,dtype=np.float32)),(2,TfidfVectorizer(analyzer='char',ngram_range=(3,5),min_df=3,max_features=100000,sublinear_tf=True,dtype=np.float32)),(3,TfidfVectorizer(analyzer='word',ngram_range=(1,2),min_df=2,max_features=100000,sublinear_tf=True,dtype=np.float32))]:
+   ischat=field>=2; docs=[a[1] if ischat else a[0][field] for a in d];X=vec.fit_transform(docs[0]);xt=[vec.transform(doc) for doc in docs[1:]]; yy=(train.target!='NONE').astype(int).values if ischat else y;idx=np.arange(len(train)) if ischat else g;p=np.zeros(len(yy),np.float32);pp=[np.zeros(x.shape[0],np.float32) for x in xt]
+   print('vector',field,X.shape,X.nnz,flush=True)
+@@ -129,7 +166,13 @@
+ def main():
+  ap=argparse.ArgumentParser();ap.add_argument('--archive',required=True);ap.add_argument('--out',required=True);args=ap.parse_args();out=Path(args.out);out.mkdir(exist_ok=True,parents=True)
+  with zipfile.ZipFile(args.archive) as z:frames=[pd.read_csv(z.open(next(n for n in z.namelist() if n.endswith('/'+s+'.csv'))),dtype=str,keep_default_na=False) for s in ['train','val','test']]
+- train,val,test=frames;gen=ExactGen(train.target);d=[]
++ train,val,test=frames
++ val_signatures={payload_signature(x) for x in val.payload}
++ overlap_mask=train.chat_id.isin(set(val.chat_id)) | train.payload.map(lambda x:payload_signature(x) in val_signatures)
++ overlap_removed=int(overlap_mask.sum())
++ train=train.loc[~overlap_mask].reset_index(drop=True)
++ frames=[train,val,test]
++ gen=ExactGen(train.target);d=[]
+  for df in frames:
+   a=extract(df,gen);d.append(a);print('candidates',len(a[2]),'coverage',int(a[3].sum()),flush=True)
+  ps=lexical(d,frames);X=[matrix(a,p) for a,p in zip(d,ps)];y=d[0][3];gid=d[0][4];weights=np.where(train.vertical.values[gid]=='Services',2.,1.)
+@@ -146,9 +189,9 @@
+    z=rs[lo:hi];q=np.exp(z-z.max());rp[lo:hi]=q/q.sum()*min(1.,cp[lo:hi].sum())
+   for mix in (0.,.25,.5,.75,1.):variants[j].append(ranks(a,(1-mix)*cp+mix*rp))
+   variants[j].append(ranks(a,ps[j+1][0]));variants[j].append(ranks(a,(ps[j+1][0]+ps[j+1][1])*.5))
+- oof=np.empty(len(val),object);strata=val.vertical+'_'+(val.target!='NONE').astype(str)
+- for tr,va in StratifiedKFold(5,shuffle=True,random_state=812).split(val,strata):oof[va]=apply(val,variants[0],tune(val,variants[0],tr),va)
+- cfg=tune(val,variants[0],np.arange(len(val)));full=apply(val,variants[0],cfg,np.arange(len(val)));testp=apply(test,variants[1],cfg,np.arange(len(test)));report={'cross_fitted':metric(val,oof),'full_val':metric(val,full),'config':cfg,'candidate_coverage':int(d[1][3].sum())};print(report,flush=True);(out/'report.json').write_text(json.dumps(report,indent=2));
++ oof=np.empty(len(val),object);strata=(val.vertical+'_'+(val.target!='NONE').astype(str)).values;val_groups=group_ids(val)
++ for tr,va in StratifiedGroupKFold(5,shuffle=True,random_state=812).split(val,strata,val_groups):oof[va]=apply(val,variants[0],tune(val,variants[0],tr),va)
++ cfg=tune(val,variants[0],np.arange(len(val)));full=apply(val,variants[0],cfg,np.arange(len(val)));testp=apply(test,variants[1],cfg,np.arange(len(test)));report={'cross_fitted':metric(val,oof),'full_val':metric(val,full),'config':cfg,'candidate_coverage':int(d[1][3].sum()),'train_rows_after_overlap_removal':len(train),'train_val_exact_overlap_removed':overlap_removed,'train_duplicate_rows_beyond_first':int(len(train)-len(np.unique(group_ids(train)))),'val_duplicate_groups':int(len(val)-len(np.unique(val_groups)))};print(report,flush=True);(out/'report.json').write_text(json.dumps(report,indent=2));
+  for n,df,p in [('val_predictions',val,oof),('val_full_calibrated',val,full),('answer_cpu_v2',test,testp)]:pd.DataFrame({'chat_id':df.chat_id,'target_price':p}).to_csv(out/(n+'.csv'),index=False)
+  np.savez_compressed(out/'variants.npz',val_rank=np.array([v[0].astype(str) for v in variants[0]]),val_conf=np.array([v[1] for v in variants[0]]),val_margin=np.array([v[2] for v in variants[0]]),test_rank=np.array([v[0].astype(str) for v in variants[1]]),test_conf=np.array([v[1] for v in variants[1]]),test_margin=np.array([v[2] for v in variants[1]]))
+ if __name__=='__main__':main()
