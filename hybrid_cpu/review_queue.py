@@ -41,6 +41,7 @@ def groups_for(rows):
 
 
 def model_predictions(rows, out, split):
+    from finish_stack import load, top
     keys, groups, _, _, base_scores = load(out, split)
     score_map = {
         "joint": base_scores[:, 0],
@@ -115,6 +116,8 @@ def select_top(rows, indices, verticals, priorities, baseline, confidence, thres
 
 
 def run(archive, out, val_path, test_path, report_path, val_limit, test_limit):
+    from features_v2 import read
+    from finish_stack import V, apply, fit_thresholds, metrics
     train, val, test = read(archive)
     # Remove train/val duplicate groups before using validation for calibration.
     all_groups = groups_for(train + val)
