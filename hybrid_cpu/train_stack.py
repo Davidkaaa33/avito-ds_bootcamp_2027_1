@@ -3,9 +3,10 @@ from pathlib import Path
 import numpy as np
 from scipy.sparse import load_npz
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedGroupKFold
 from joint_v2 import fit
 from features_v2 import read
+from grouping import grouped_ids
 
 def load(p,split):
  X=load_npz(p/(split+'_joint.npz'))
@@ -14,7 +15,12 @@ def load(p,split):
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--archive',required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--fold',type=int,required=True,choices=range(4));a=p.parse_args();rows=read(a.archive)[0];X,k,g,pos,w=load(a.out,'train')
- strata=[r['vertical']+str(r['target']!='NONE') for r in rows];folds=list(StratifiedKFold(3,shuffle=True,random_state=2026).split(rows,strata))
+ strata=[r['vertical']+'/'+str(r['target']!='NONE') for r in rows];groups=grouped_ids(rows)
+ splitter=StratifiedGroupKFold(3,shuffle=True,random_state=2026)
+ folds=list(splitter.split(np.arange(len(rows)),strata,groups))
+ for fit_idx,held_idx in folds:
+  if set(groups[fit_idx]) & set(groups[held_idx]):
+   raise AssertionError('A dialogue group crosses an OOF boundary')
  if a.fold==3:
   mask=np.ones(len(rows),bool);targets=['val','test']
  else:
