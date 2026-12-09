@@ -143,10 +143,13 @@ def main():
     p.add_argument("--lr",type=float,default=5e-5)
     p.add_argument("--seed",type=int,default=2028)
     p.add_argument("--checkpoint",type=Path)
+    p.add_argument("--resume",action="store_true",help="Resume interrupted training from latest training state in --out")
+    p.add_argument("--save-every",type=int,default=200)
     a=p.parse_args()
     if not torch.cuda.is_available(): raise SystemExit("CUDA required")
     if not 1<=a.candidates<len(LETTERS) or min(a.batch,a.eval_batch,a.epochs,a.max_steps,a.token_budget)<1:
         p.error("invalid batch, epoch or candidate limits")
+    if a.save_every<1 or (a.resume and a.checkpoint): p.error("invalid checkpoint options")
     a.out.mkdir(parents=True,exist_ok=True)
     random.seed(a.seed);np.random.seed(a.seed);torch.manual_seed(a.seed)
     torch.set_float32_matmul_precision("high")
@@ -175,9 +178,33 @@ def main():
         opt=torch.optim.AdamW(params,lr=a.lr,weight_decay=.01,fused=True)
         schedule=get_linear_schedule_with_warmup(opt,max(1,total//20),total)
         step=0;losses=[];start=time.monotonic()
+        latest=a.out/"training_state.pt"
+        config={k:str(getattr(a,k)) for k in ("archive","model","seed","batch","token_budget","max_len","candidates","epochs","max_steps","services_weight","lr")}
+        config["total"]=total
+        def save_training():
+            adapter={k:x.detach().cpu() for k,x in model.named_parameters() if x.requires_grad}
+            tmp=latest.with_suffix(".tmp")
+            torch.save({"adapter":adapter,"optimizer":opt.state_dict(),"scheduler":schedule.state_dict(),"step":step,"cpu_rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all(),"config":config},tmp)
+            tmp.replace(latest)
+            print("Saved training checkpoint at step",step,flush=True)
+        if a.resume:
+            state=torch.load(latest,map_location="cpu",weights_only=True)
+            if state["config"]!=config: raise ValueError("Resume requires identical training configuration")
+            model.load_state_dict(state["adapter"],strict=False)
+            opt.load_state_dict(state["optimizer"]);schedule.load_state_dict(state["scheduler"])
+            step=int(state["step"])
+            torch.set_rng_state(state["cpu_rng"]);torch.cuda.set_rng_state_all(state["cuda_rng"])
+            del state
+            print("Resuming from step",step,flush=True)
+        elif latest.exists():
+            raise ValueError("Existing training checkpoint: use --resume or new --out")
+        skip=step;seen=0
         model.train()
         for epoch in all_batches:
+            if step>=total: break
             for b in epoch:
+                seen+=1
+                if seen<=skip: continue
                 ids,mask,valid,target,w=collate(tok,b)
                 opt.zero_grad(set_to_none=True)
                 with torch.autocast("cuda",dtype=torch.bfloat16):
@@ -189,10 +216,14 @@ def main():
                 step+=1;losses.append(float(loss.detach()))
                 if step==1 or step%50==0:
                     print(f"step {step}/{total} loss={np.mean(losses[-50:]):.4f} elapsed={(time.monotonic()-start)/60:.1f}min",flush=True)
+                if step%a.save_every==0 or step>=total: save_training()
                 if step>=total or time.monotonic()-start>=60*a.train_minutes: break
             if step>=total or time.monotonic()-start>=60*a.train_minutes: break
+        if step%a.save_every!=0 and step<total: save_training()
         state={k:x.detach().cpu() for k,x in model.named_parameters() if x.requires_grad}
-        torch.save(state,a.out/"choice_adapter.pt")
+        tmp=a.out/"choice_adapter.tmp"
+        torch.save(state,tmp)
+        tmp.replace(a.out/"choice_adapter.pt")
         print("Saved adapter",flush=True)
         del state,opt,schedule
         torch.cuda.empty_cache()
