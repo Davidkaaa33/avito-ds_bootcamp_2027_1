@@ -4,3 +4,8 @@ __pycache__/
 *.zip
 *.npz
 catboost_info/
+run_services_v10/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
