@@ -1,0 +1,28 @@
+name: audit-source-bundle
+
+on:
+  push:
+    branches:
+      - audit/supervised-price-extraction
+
+permissions:
+  contents: read
+
+jobs:
+  archive-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Package source only
+        run: |
+          zip -qr audit-source.zip . \
+            -x ".git/*" \
+            -x "*.zip" \
+            -x "work/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supervised-price-source
+          path: audit-source.zip
+          retention-days: 1
