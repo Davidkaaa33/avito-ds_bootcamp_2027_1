@@ -16,4 +16,4 @@ jobs:
       - name: Install dependencies
         run: python -m pip install numpy scipy scikit-learn
       - name: Run LLM adjudicator tests
-        run: python -m unittest tests.test_llm_ensemble_v7 -v
+        run: python -m unittest tests.test_llm_ensemble_v7 tests.test_review_queue -v
