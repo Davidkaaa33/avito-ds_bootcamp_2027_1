@@ -72,8 +72,19 @@ def prepare(args):
     root=args.root
     if root.exists():raise SystemExit("Lock already exists; do not generate a replacement audit after seeing results.")
     train,legacy,test=load_data(args.archive,None)
-    all_ids=[str(r["chat_id"]) for r in train+legacy+test]
-    if len(all_ids)!=len(set(all_ids)):raise ValueError("Duplicate chat IDs across original splits")
+    # Original IDs are scoped to a CSV, not necessarily globally unique.
+    raw_ids={name:[str(r["chat_id"]) for r in rows] for name,rows in (("train",train),("val",legacy),("test",test))}
+    id_sets={name:set(ids) for name,ids in raw_ids.items()}
+    if len(raw_ids["test"])!=len(id_sets["test"]):
+        raise ValueError("Duplicate IDs within original test.csv; submission would be ambiguous")
+    id_stats={"within_split_repeated_rows":{name:len(ids)-len(id_sets[name]) for name,ids in raw_ids.items()},
+              "cross_split_shared_ids":{a+"_"+b:len(id_sets[a]&id_sets[b]) for a,b in (("train","val"),("train","test"),("val","test"))}}
+    # Namespace every labelled row using source and row number. Preserve the actual
+    # Stepik test IDs verbatim. Check generated IDs against real test IDs as well.
+    prefix="__locked_audit__"
+    while any(cid.startswith(prefix) for cid in id_sets["test"]): prefix="_"+prefix
+    train=[dict(r,chat_id=f"{prefix}train_{i}") for i,r in enumerate(train)]
+    legacy=[dict(r,chat_id=f"{prefix}val_{i}") for i,r in enumerate(legacy)]
     test_groups={group(r) for r in test}
     # Avoid exact/normalized dialogue duplicates with the real test.
     clean=[r for r in train if group(r) not in test_groups]
@@ -86,11 +97,12 @@ def prepare(args):
     # The model's test split contains both blind audit rows and real test rows,
     # with all target fields removed. Existing trained weights must not be used.
     masked=[{k:v for k,v in r.items() if k not in ("target","target_price")} for r in audit+test]
-    fields=list(dict.fromkeys(k for r in fit+dev for k in r))
-    test_fields=[k for k in fields if k not in ("target","target_price")]
-    for r in masked:
-        for k in r:
-            if k not in test_fields:test_fields.append(k)
+    # Export an explicit schema; never copy arbitrary source metadata into the blind split.
+    fields=["chat_id","vertical","payload","target"]
+    test_fields=["chat_id","vertical","payload"]
+    exported_ids=[r["chat_id"] for r in fit+dev+masked]
+    if len(exported_ids)!=len(set(exported_ids)):raise ValueError("Internal ID collision")
+    assert not ({group(r) for r in fit+dev}&{group(r) for r in masked})
     root.mkdir(parents=True,mode=0o700)
     private=root/"private";private.mkdir(mode=0o700)
     archive=root/"development.zip"
@@ -105,6 +117,7 @@ def prepare(args):
     manifest={"source_sha256":sha(args.archive),"development_sha256":sha(archive),
               "audit_truth_sha256":sha(private/"audit_truth.json"),
               "seed":SEED,"fit":summary(fit),"calibration":summary(dev),"audit":summary(audit),
+              "id_diagnostics":id_stats,
               "legacy_val_kept":len(legacy_clean),"train_removed_test_duplicates":len(train)-len(clean),
               "audit_groups":len(ga),"real_test_rows":len(test),
               "gate":{"min_delta":MIN_DELTA,"min_lower_delta":MIN_LOWER_DELTA,"min_audit_f1":MIN_AUDIT_F1,
