@@ -23,7 +23,7 @@ class LLMAdjudicatorTests(unittest.TestCase):
     def test_parse_answer_accepts_only_candidate_ids(self):
         self.assertEqual(parse_answer('{"id": 2}', ["100", "200"]), "200")
         fence = chr(96) * 3
-        self.assertEqual(parse_answer(f'{fence}json\n{"id": 0}\n{fence}', ["100"]), "NONE")
+        self.assertEqual(parse_answer(fence + 'json\\n{"id": 0}\\n' + fence, ["100"]), "NONE")
         with self.assertRaises(ValueError):
             parse_answer('{"id": 4}', ["100"])
 
