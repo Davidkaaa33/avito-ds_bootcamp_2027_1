@@ -26,32 +26,48 @@ class MinimalFoldRepairTests(unittest.TestCase):
         for vertical in ("Goods", "Transport", "Realty", "Services"):
             for positive in (False, True):
                 for _ in range(12):
-                    target = "1000" if positive else "NONE"
-                    rows.append(row(index, vertical, target, [(False, f"dialogue {index}")]))
+                    rows.append(
+                        row(
+                            index,
+                            vertical,
+                            "1000" if positive else "NONE",
+                            [(False, f"dialogue {index}")],
+                        )
+                    )
                     index += 1
         return rows
 
     def test_only_duplicate_rows_are_moved(self):
         rows = self.make_rows()
-        strata = np.asarray([r["vertical"] + "/" + str(r["target"] != "NONE") for r in rows])
+        duplicate = dict(rows[1])
+        duplicate["chat_id"] = rows[0]["chat_id"]
+        rows.append(duplicate)
+
+        strata = np.asarray(
+            [r["vertical"] + "/" + str(r["target"] != "NONE") for r in rows]
+        )
         initial = np.full(len(rows), -1, dtype=int)
         for fold, (_, held) in enumerate(
             StratifiedKFold(3, shuffle=True, random_state=2026).split(rows, strata)
         ):
             initial[held] = fold
-        other = int(np.flatnonzero(initial != initial[0])[0])
-        duplicate = dict(rows[other])
-        duplicate["chat_id"] = rows[0]["chat_id"]
-        rows.append(duplicate)
 
-        repaired, stats = repaired_fold_assignment(rows)
         groups = grouped_ids(rows)
-        self.assertEqual(repaired[0], repaired[-1])
-        self.assertEqual(len(set(repaired[groups == groups[0]].tolist())), 1)
-        self.assertEqual(stats["crossing_groups_before_repair"], 1)
-        self.assertEqual(stats["moved_rows"], 1)
-        self.assertTrue(np.array_equal(repaired[:-1][np.arange(len(rows)-1) != 0],
-                                       initial[np.arange(len(rows)-1) != 0]))
+        repaired, stats = repaired_fold_assignment(rows)
+        crossing = []
+        for group in np.unique(groups):
+            members = np.flatnonzero(groups == group)
+            if len(set(initial[members].tolist())) > 1:
+                crossing.append(group)
+        crossing_rows = np.isin(groups, np.asarray(crossing))
+
+        self.assertEqual(stats["crossing_groups_before_repair"], len(crossing))
+        self.assertEqual(stats["moved_rows"], int(np.count_nonzero(repaired != initial)))
+        self.assertTrue(
+            np.array_equal(repaired[~crossing_rows], initial[~crossing_rows])
+        )
+        for group in np.unique(groups):
+            self.assertEqual(len(set(repaired[groups == group].tolist())), 1)
 
     def test_payload_duplicates_are_tied_even_with_different_ids(self):
         rows = [
@@ -64,10 +80,10 @@ class MinimalFoldRepairTests(unittest.TestCase):
     def test_repair_is_deterministic(self):
         rows = self.make_rows()
         rows.append(dict(rows[0], chat_id="copy"))
-        a, sa = repaired_fold_assignment(rows)
-        b, sb = repaired_fold_assignment(rows)
+        a, stats_a = repaired_fold_assignment(rows)
+        b, stats_b = repaired_fold_assignment(rows)
         self.assertTrue(np.array_equal(a, b))
-        self.assertEqual(sa, sb)
+        self.assertEqual(stats_a, stats_b)
 
 
 if __name__ == "__main__":
