@@ -1,0 +1,28 @@
+name: experimental-source-snapshot
+
+on:
+  push:
+    branches:
+      - exp/v7-grouped-oof
+
+permissions:
+  contents: read
+
+jobs:
+  archive-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Package source only
+        run: |
+          zip -qr experimental-source.zip . \
+            -x ".git/*" \
+            -x "*.zip" \
+            -x "work/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-source
+          path: experimental-source.zip
+          retention-days: 1
