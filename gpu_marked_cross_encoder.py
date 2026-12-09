@@ -111,6 +111,10 @@ def main():
     torch.set_float32_matmul_precision("high")
     train,val,test=load_data(a.archive,None)
     tok=AutoTokenizer.from_pretrained(a.model,use_fast=True)
+    # DeBERTa uses CLS/SEP rather than BOS/EOS. Preserve its native IDs.
+    if tok.bos_token_id is None: tok.bos_token=tok.cls_token
+    if tok.eos_token_id is None: tok.eos_token=tok.sep_token
+    if tok.bos_token_id is None or tok.eos_token_id is None: raise ValueError("Missing sequence boundary tokens")
     gen=SpanCandidates(r["target"] for r in train)
     print("Training candidates",flush=True);tr=prepare(train,tok,gen,a,True)
     print("Development candidates",flush=True);vs=prepare(val,tok,gen,a)
