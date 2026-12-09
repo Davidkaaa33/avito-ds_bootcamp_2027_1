@@ -1,0 +1,23 @@
+{
+  "version": "hybrid-v6",
+  "stepik": {
+    "macro_f1": 0.90214,
+    "Goods": 0.927,
+    "Realty": 0.924,
+    "Services": 0.82,
+    "Transport": 0.937,
+    "source": "user-reported Stepik screenshot",
+    "date": "2026-12-09"
+  },
+  "local_val": {
+    "macro_f1": 0.9021246263469453
+  },
+  "submission": {
+    "filename": "answer_hybrid_v6.csv",
+    "rows": 3349,
+    "sha256": "d63cc06292bb65eccce0bc5b6457d9cb1f02434e0d3d9a92dfe2cc5a15022325",
+    "review_changes": 123
+  },
+  "base_sha256": "6aaf9a770884263fc0ecd47797724448a445061816dd427fea38cd163d8b5bda",
+  "automated": false
+}
