@@ -42,7 +42,6 @@ def prepare(rows,tok,gen,args,training=False,base=None):
                     spans=rng.sample(spans,args.candidates)
         if training and gold!="NONE" and gold not in spans:
             skipped+=1;continue
-        covered+=gold!="NONE" and gold in spans
         # Shuffle answer positions, including NONE, to avoid a fixed-position shortcut.
         options=["NONE",*spans];rng.shuffle(options)
         dialog="\n".join(("B: " if t["side"] else "A: ")+t["text"] for t in json.loads(r["payload"]))
@@ -60,6 +59,7 @@ def prepare(rows,tok,gen,args,training=False,base=None):
         ids=tok.encode(prompt,add_special_tokens=False)
         if len(ids)>args.max_len:
             skipped+=1;continue
+        covered+=gold!="NONE" and gold in options
         out.append((i,ids,options,options.index(gold) if gold in options else -1,
                     args.services_weight if r["vertical"]=="Services" else args.realty_weight if r["vertical"]=="Realty" else 1.))
         if (i+1)%5000==0: print("prepared",i+1,"/",len(rows),flush=True)
@@ -171,6 +171,8 @@ def main():
     p.add_argument("--portable-prompt",action="store_true",help="User-only prompt for several LLM families")
     p.add_argument("--realty-weight",type=float,default=1.)
     p.add_argument("--score-orders",type=int,choices=(1,2),default=1)
+    p.add_argument("--extended-candidates",action="store_true")
+    p.add_argument("--extra-scores",type=Path,action="append",default=[])
     a=p.parse_args()
     if not torch.cuda.is_available(): raise SystemExit("CUDA required")
     if not 1<=a.candidates<len(LETTERS) or min(a.batch,a.eval_batch,a.epochs,a.max_steps,a.token_budget)<1:
@@ -184,11 +186,30 @@ def main():
     vs=[read_scores(x/"val_scores.jsonl",val) for x in paths]
     ts=[read_scores(x/"test_scores.jsonl",test) for x in paths]
     vb=base_scores(vs,val);tb=base_scores(ts,test)
-    gen=SpanCandidates(r["target"] for r in train)
+    # Keep old score blends unchanged for comparable metrics. Use extra experts only to shortlist.
+    def shortlist(sources,rows,split):
+        if not a.extra_scores:return base_scores(sources,rows)
+        ds=sources+[read_scores(p/(split+"_scores.jsonl"),rows) for p in a.extra_scores]
+        result=[]
+        for experts in zip(*ds):
+            accum={};best={}
+            for d in experts:
+                for rank,k in enumerate(sorted(d,key=lambda k:(-d[k],k))):
+                    q=1./(1+rank)
+                    accum[k]=accum.get(k,0.)+q
+                    best[k]=max(best.get(k,0.),q)
+            result.append({k:best[k]+.25*accum[k]/len(ds) for k in accum})
+        return result
+    vshort=shortlist(vs,val,"val");tshort=shortlist(ts,test,"test")
+    if a.extended_candidates:
+        from gpu_hard_negative_expert import Extended
+        gen=Extended(r["target"] for r in train)
+    else:
+        gen=SpanCandidates(r["target"] for r in train)
     tok=AutoTokenizer.from_pretrained(a.model,use_fast=True,padding_side="left")
     if tok.pad_token_id is None: tok.pad_token=tok.eos_token
     print("Preparing validation",flush=True)
-    vjobs=prepare(val,tok,gen,a,base=vb)
+    vjobs=prepare(val,tok,gen,a,base=vshort)
     def score_orders(jobs,rows,base):
         first=score(model,tok,jobs,len(rows),a)
         if a.score_orders==1:return first
@@ -218,6 +239,8 @@ def main():
         if a.quantized: config["quantized"]=True
         if a.portable_prompt: config["portable_prompt"]=True
         if a.realty_weight!=1.: config["realty_weight"]=a.realty_weight
+        if a.extended_candidates:config["extended_candidates"]=True
+        if a.extra_scores:config["extra_scores"]={str(p):{split:hashlib.sha256((p/(split+"_scores.jsonl")).read_bytes()).hexdigest() for split in ("val","test")} for p in a.extra_scores}
         def save_training():
             adapter={k:x.detach().cpu() for k,x in model.named_parameters() if x.requires_grad}
             tmp=latest.with_suffix(".tmp")
@@ -272,7 +295,7 @@ def main():
         print("Saved adapter",flush=True)
         del state,opt,schedule
         torch.cuda.empty_cache()
-    sv=score_orders(vjobs,val,vb)
+    sv=score_orders(vjobs,val,vshort)
     write_scores(a.out/"val_scores.jsonl",val,sv)
     v=np.asarray([r["vertical"] for r in val]);t=np.asarray([r["target"] for r in val])
     tv=np.asarray([r["vertical"] for r in test]);verts=sorted(set(v))
@@ -305,8 +328,8 @@ def main():
     (a.out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps({k:{"cross_fitted":x["cross_fitted"]["macro_f1"],"calibrated":x["all_val_calibrated"]["macro_f1"],"verticals":{v:s["F1"] for v,s in x["cross_fitted"]["verticals"].items()}} for k,x in report.items()},indent=2),flush=True)
     print("Preparing test",flush=True)
-    tjobs=prepare(test,tok,gen,a,base=tb)
-    st=score_orders(tjobs,test,tb)
+    tjobs=prepare(test,tok,gen,a,base=tshort)
+    st=score_orders(tjobs,test,tshort)
     write_scores(a.out/"test_scores.jsonl",test,st)
     ct={w:predictions(tb,st,w) for w in grid}
     for name,x in report.items():
