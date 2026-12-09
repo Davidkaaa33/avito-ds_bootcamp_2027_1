@@ -238,7 +238,7 @@ def run(archive, out):
     }
     oof_path = out / "grouped_oof_seed_812.csv"
     with oof_path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\\n")
+        writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["chat_id", "vertical", "target", "prediction"])
         writer.writerows(
             (row["chat_id"], row["vertical"], gold[index],
