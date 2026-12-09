@@ -1,0 +1,21 @@
+name: v11-occurrence-patch-check
+
+on:
+  push:
+    branches:
+      - exp/v11-occurrence-context
+
+jobs:
+  patch-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Apply occurrence-context patch
+        working-directory: experiments/v11_occurrence_context
+        run: patch -o rank_v3.py rank_v2.py < rank_v3.patch
+      - name: Compile experiment sources
+        working-directory: experiments/v11_occurrence_context
+        run: python -m py_compile cpu_rank.py rank_v2.py rank_v3.py
