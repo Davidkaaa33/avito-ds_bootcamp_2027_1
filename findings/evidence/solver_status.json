@@ -1,0 +1,55 @@
+{
+  "model": "grouped probability ranker used in Transport",
+  "max_steps": 160,
+  "runs": {
+    "historical_full": {
+      "printed_loss": 0.056511,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "train_fold_0": {
+      "printed_loss": 0.044831,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "train_fold_1": {
+      "printed_loss": 0.044162,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "train_fold_2": {
+      "printed_loss": 0.044006,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "train_fold_3": {
+      "printed_loss": 0.045256,
+      "solver_status": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT"
+    },
+    "train_fold_4": {
+      "printed_loss": 0.043038,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "external_rotation_0": {
+      "printed_loss": 0.05184,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "external_rotation_1": {
+      "printed_loss": 0.049885,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "external_rotation_2": {
+      "printed_loss": 0.050777,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "external_rotation_3": {
+      "printed_loss": 0.05125,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "external_rotation_4": {
+      "printed_loss": 0.050464,
+      "solver_status": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+    },
+    "size_72pct": {
+      "printed_loss": 0.049673,
+      "solver_status": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT"
+    }
+  },
+  "limit_reached": 2
+}
