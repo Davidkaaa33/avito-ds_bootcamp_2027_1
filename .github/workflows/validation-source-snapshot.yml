@@ -22,6 +22,7 @@ jobs:
           git fetch origin 635a26b1106f36c6dae4a2782faf173b104e2ba5
           git show cc71a3930a671093c4ded409e52ab466bf294b48:grouped_rank.py > frozen_sources/grouped_rank.py
           git show cc71a3930a671093c4ded409e52ab466bf294b48:tree_pairwise.py > frozen_sources/tree_pairwise.py
+          git show cc71a3930a671093c4ded409e52ab466bf294b48:solve_improved.py > frozen_sources/price_solve_improved.py
           git show 635a26b1106f36c6dae4a2782faf173b104e2ba5:realty_gate.py > frozen_sources/realty_gate.py
           git show 635a26b1106f36c6dae4a2782faf173b104e2ba5:solve_context.py > frozen_sources/solve_context.py
           git show 635a26b1106f36c6dae4a2782faf173b104e2ba5:solve_improved.py > frozen_sources/solve_improved.py
