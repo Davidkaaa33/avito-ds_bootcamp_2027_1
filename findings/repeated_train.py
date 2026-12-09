@@ -5,15 +5,18 @@ OOF rows from different seeds into one confidence interval.
 """
 
 import argparse
+import gc
+import os
 from pathlib import Path
+import subprocess
+import sys
 from statistics import mean, pstdev
 
 import numpy as np
 from sklearn.model_selection import StratifiedGroupKFold
 
-from .common import archived_code, data, load, strata, write_json
+from .common import ROOT, archived_code, data, load, strata, write_json
 from .evaluate import add_cover, evaluated_fold, make_options, write_records
-from .fit import fit_one
 from .measure import comparison_intervals, export_csv, metrics, summary
 
 
@@ -58,7 +61,7 @@ def make_train_splits(train, seed=812, calibration_splits=4):
     return result
 
 
-def run_seed(train, rows, work, seed, calibration_splits):
+def run_seed(train, rows, work, seed, calibration_splits, archive):
     parts = make_train_splits(train, seed, calibration_splits)
     pooled = {}
     fold_reports = []
@@ -71,7 +74,31 @@ def run_seed(train, rows, work, seed, calibration_splits):
             if seed == 812 and calibration_splits == 4
             else f"repeated-{seed}-cal{calibration_splits}-fold{fold}"
         )
-        fit_one(tag, rows, part, work)
+        # Isolate native CatBoost/sparse-matrix allocations per fold.
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "findings.fit_repeated_fold",
+                "--archive",
+                str(archive.resolve()),
+                "--work",
+                str(work),
+                "--seed",
+                str(seed),
+                "--calibration-splits",
+                str(calibration_splits),
+                "--fold",
+                str(fold),
+            ],
+            cwd=ROOT,
+            env={
+                **os.environ,
+                "OPENBLAS_NUM_THREADS": "1",
+                "OMP_NUM_THREADS": "1",
+            },
+            check=True,
+        )
         traces = load(work, tag, rows, part)
 
         ids = np.r_[calibration, held]
@@ -90,6 +117,8 @@ def run_seed(train, rows, work, seed, calibration_splits):
         audit["metrics"] = {name: metrics(rows, rec, name) for name in "ABC"}
         pooled.update(rec)
         fold_reports.append(audit)
+        del traces, options, choices, rec
+        gc.collect()
 
     if set(pooled) != set(range(len(train))):
         raise AssertionError("Repeated OOF predictions must cover train exactly once")
@@ -178,7 +207,7 @@ def main():
     for seed in args.seeds:
         if seed in runs:
             raise ValueError(f"Duplicate seed: {seed}")
-        runs[seed] = run_seed(train, rows, args.work, seed, args.calibration_splits)
+        runs[seed] = run_seed(train, rows, args.work, seed, args.calibration_splits, args.archive)
         print(
             f"Completed repeated grouped CV seed={seed}, "
             f"calibration_splits={args.calibration_splits}",
