@@ -2,9 +2,10 @@
 
 This branch is experimental and does not change `main`.
 
-It contains:
-- `cpu_rank.py`: the CPU helper module from the supplied v10 experiment bundle.
-- `rank_v3.patch`: a patch against the v10 bundle's `rank_v2.py`.
+It contains a self-contained copy of the v10 CPU ranker source plus a patch for v11:
+- `cpu_rank.py`: candidate generation, numeric parsing and the CPU pilot utilities.
+- `rank_v2.py`: the v10 boundary-aware stack source.
+- `rank_v3.patch`: the v11 changes against `rank_v2.py`.
 
 The patch makes two changes:
 1. Use grouped OOF folds by `chat_id` and normalized dialogue payload; remove train rows that duplicate validation IDs or payloads.
@@ -12,9 +13,7 @@ The patch makes two changes:
 
 ## Reproduce
 
-1. Unzip the supplied `avito_v10_experiment.zip` into a working directory.
-2. Copy this branch's `cpu_rank.py` and `rank_v3.patch` into that directory.
-3. From that directory, run:
+From this directory, run:
 
 ```bash
 patch -o rank_v3.py rank_v2.py < rank_v3.patch
