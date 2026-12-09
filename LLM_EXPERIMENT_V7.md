@@ -17,14 +17,33 @@ manually for Hybrid v6. It is an experiment; it does not change `main`.
 
 ## Run
 
+First create a small uncertainty queue from the saved CPU score files. This
+uses grouped outer folds: each held validation group is ranked using a
+threshold fitted only on the other groups. It also exports a grouped OOF
+baseline CSV for validation and a full-validation-calibrated baseline CSV for
+test.
+
+```bash
+cd hybrid_cpu
+python review_queue.py --archive "/path/to/Данные_для_кандидатов.zip" \
+  --out "../run_v6_cpu" \
+  --val-output "../work/review_queue_val.json" \
+  --test-output "../work/review_queue_test.json" \
+  --base-val-output "../work/base_val_oof.csv" \
+  --base-test-output "../work/base_test.csv"
+cd ..
+```
+
 Start one or more OpenAI-compatible inference servers locally. Then run:
 
 ```bash
 python llm_ensemble_v7.py --archive "/path/to/Данные_для_кандидатов.zip" \
   --model Qwen3-4B --url http://127.0.0.1:8000/v1 \
   --model Qwen3-8B --url http://127.0.0.1:8001/v1 \
-  --base-val-csv work/base_val.csv \
+  --base-val-csv work/base_val_oof.csv \
   --base-test-csv work/base_test.csv \
+  --queue-val-json work/review_queue_val.json \
+  --queue-test-json work/review_queue_test.json \
   --shots 4 --val-only
 ```
 
