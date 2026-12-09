@@ -15,6 +15,7 @@ from features_v2 import read
 from finish_stack import V, apply, fit_thresholds, load, top
 
 NONE = "NONE"
+V = ("Goods", "Transport", "Realty", "Services")
 
 
 def groups_for(rows):
