@@ -10,7 +10,7 @@ Model card: https://huggingface.co/Qwen/Qwen3-Reranker-0.6B
 
 ## Install
 
-Install the PyTorch build appropriate for the machine, then the additional dependencies:
+Install the PyTorch build appropriate for the machine, then the dependencies below. The file pins NumPy and scikit-learn to the versions used by the repository:
 
 \`\`\`bash
 python -m pip install -r hybrid_cpu/requirements-qwen3.txt
@@ -62,7 +62,7 @@ python -m hybrid_cpu.qwen3_reranker \\
 - The pretrained reranker scores all candidate surfaces from buyer messages and one NONE option.
 - Per-vertical NONE thresholds are fitted on calibration and applied to held. Every train row receives exactly one held prediction.
 - Final deployment thresholds are fitted on grouped train OOF predictions. Val labels are used only for reporting, not for thresholds or candidate selection.
-- The report includes exact-span Macro-F1, per-vertical P/T/C, and candidate coverage.
+- The report includes exact-span Macro-F1, per-vertical P/T/C, candidate coverage, and a second val score after removing validation rows whose chat_id or normalized dialogue also occurs in train.
 
 The repository's val split has already been used during development, including selection of Hybrid v6. Therefore val is diagnostic; only the Stepik score is an external confirmation.
 
