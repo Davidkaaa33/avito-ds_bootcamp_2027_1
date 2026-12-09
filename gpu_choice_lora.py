@@ -11,7 +11,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer, get_linear_schedule_with_warmup
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from sklearn.model_selection import StratifiedKFold
 from span_coverage import SpanCandidates
 from llm_ensemble import candidates, GUIDES
@@ -70,9 +70,15 @@ def batches(jobs,size,token_budget,rng=None):
     return chunks
 
 class ChoiceModel(nn.Module):
-    def __init__(self,name,tok):
+    def __init__(self,name,tok,quantized=False):
         super().__init__()
-        full=AutoModelForCausalLM.from_pretrained(name,torch_dtype=torch.bfloat16,attn_implementation="sdpa")
+        self.quantized=quantized
+        load_kwargs={"torch_dtype":torch.bfloat16,"attn_implementation":"sdpa"}
+        if quantized: load_kwargs["device_map"]={"":0}
+        full=AutoModelForCausalLM.from_pretrained(name,**load_kwargs)
+        if quantized:
+            if not getattr(full,"is_loaded_in_4bit",False): raise ValueError("Use a prequantized bitsandbytes 4-bit checkpoint")
+            full=prepare_model_for_kbit_training(full,use_gradient_checkpointing=True,gradient_checkpointing_kwargs={"use_reentrant":False})
         full.config.use_cache=False
         forms=[]
         for letter in LETTERS:
@@ -88,13 +94,14 @@ class ChoiceModel(nn.Module):
         head=full.get_output_embeddings()
         self.register_buffer("choice_weight",head.weight[flat].detach().clone(),persistent=False)
         self.register_buffer("choice_bias",head.bias[flat].detach().clone() if head.bias is not None else None,persistent=False)
-        self.encoder=get_peft_model(full.model,LoraConfig(r=16,lora_alpha=32,lora_dropout=.05,
+        self.encoder=get_peft_model(full if quantized else full.model,LoraConfig(r=16,lora_alpha=32,lora_dropout=.05,
             target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"],bias="none"))
         self.encoder.print_trainable_parameters()
         del full
     def forward(self,ids,mask):
         pos=(mask.cumsum(-1)-1).clamp(min=0)
-        z=self.encoder(input_ids=ids,attention_mask=mask,position_ids=pos,use_cache=False).last_hidden_state[:,-1,:]
+        backbone=self.encoder.get_base_model().model if self.quantized else self.encoder
+        z=backbone(input_ids=ids,attention_mask=mask,position_ids=pos,use_cache=False).last_hidden_state[:,-1,:]
         logits=F.linear(z,self.choice_weight,self.choice_bias).float()
         return torch.stack([torch.logsumexp(logits[:,ix],dim=1) for ix in self.forms],dim=1)
 
@@ -145,6 +152,8 @@ def main():
     p.add_argument("--checkpoint",type=Path)
     p.add_argument("--resume",action="store_true",help="Resume interrupted training from latest training state in --out")
     p.add_argument("--save-every",type=int,default=200)
+    p.add_argument("--quantized",action="store_true",help="QLoRA from a prequantized bitsandbytes checkpoint")
+    p.add_argument("--smoke-only",action="store_true",help="One train step; do not score or save weights")
     a=p.parse_args()
     if not torch.cuda.is_available(): raise SystemExit("CUDA required")
     if not 1<=a.candidates<len(LETTERS) or min(a.batch,a.eval_batch,a.epochs,a.max_steps,a.token_budget)<1:
@@ -163,7 +172,8 @@ def main():
     if tok.pad_token_id is None: tok.pad_token=tok.eos_token
     print("Preparing validation",flush=True)
     vjobs=prepare(val,tok,gen,a,base=vb)
-    model=ChoiceModel(a.model,tok).cuda()
+    model=ChoiceModel(a.model,tok,a.quantized)
+    if not a.quantized: model=model.cuda()
     params=[x for x in model.parameters() if x.requires_grad]
     if a.checkpoint:
         state=torch.load(a.checkpoint,map_location="cpu",weights_only=True)
@@ -181,6 +191,7 @@ def main():
         latest=a.out/"training_state.pt"
         config={k:str(getattr(a,k)) for k in ("archive","model","seed","batch","token_budget","max_len","candidates","epochs","max_steps","services_weight","lr")}
         config["total"]=total
+        if a.quantized: config["quantized"]=True
         def save_training():
             adapter={k:x.detach().cpu() for k,x in model.named_parameters() if x.requires_grad}
             tmp=latest.with_suffix(".tmp")
@@ -214,6 +225,9 @@ def main():
                 loss.backward();nn.utils.clip_grad_norm_(params,1.)
                 opt.step();schedule.step()
                 step+=1;losses.append(float(loss.detach()))
+                if a.smoke_only:
+                    print("SMOKE_OK",float(loss.detach()),"peak GiB",torch.cuda.max_memory_allocated()/2**30,flush=True)
+                    return
                 if step==1 or step%50==0:
                     print(f"step {step}/{total} loss={np.mean(losses[-50:]):.4f} elapsed={(time.monotonic()-start)/60:.1f}min",flush=True)
                 if step%a.save_every==0 or step>=total: save_training()
