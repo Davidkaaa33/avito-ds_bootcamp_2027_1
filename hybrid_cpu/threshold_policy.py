@@ -8,7 +8,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
 
 from features_v2 import read
-from finish_stack import V, apply, load, metrics, top
+
+V = ("Goods", "Transport", "Realty", "Services")
 
 NONE = "NONE"
 METHODS = ("empirical", "smoothed", "expected", "group_median")
@@ -76,6 +77,25 @@ def exact_score_cuts(verticals, truth, spans, scores, groups, method):
     return cuts
 
 
+def metrics(verticals, truth, predicted):
+    per_vertical = {}
+    for vertical in V:
+        same = verticals == vertical
+        target_count = int(np.sum(same & (truth != NONE)))
+        predicted_count = int(np.sum(same & (predicted != NONE)))
+        correct = int(np.sum(same & (truth == predicted) & (truth != NONE)))
+        per_vertical[vertical] = {
+            "F1": 2 * correct / max(1, target_count + predicted_count),
+            "T": target_count,
+            "P": predicted_count,
+            "C": correct,
+        }
+    return {
+        "macro_f1": float(np.mean([item["F1"] for item in per_vertical.values()])),
+        "verticals": per_vertical,
+    }
+
+
 def apply_cuts(verticals, spans, confidence, cuts):
     return np.where(confidence >= np.asarray([cuts[v] for v in verticals]), spans, NONE)
 
@@ -96,6 +116,7 @@ def paired_group_bootstrap(verticals, truth, baseline, candidate, groups, repeat
 
 
 def run(archive, out, report_path):
+    from finish_stack import load, top
     train, val, test = read(archive)
     keys, candidate_groups, _, _, base_scores = load(out, "val")
     scores = base_scores[:, 0] * 0.5 + np.load(out / "val_ranker.npy") * 0.5
