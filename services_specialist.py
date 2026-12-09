@@ -109,6 +109,7 @@ def predict(rows, base, generator, retrieval, model, url, view, args, db):
 
 def apply(base,a,b,policy):
     result=base.copy()
+    changes=np.zeros(len(base),dtype=int)
     for action,mode in zip(ACTIONS,policy):
         if mode=="off":
             continue
@@ -123,6 +124,9 @@ def apply(base,a,b,policy):
         else:
             mask &= (base!="NONE") & (alternative!="NONE")
         result[mask]=alternative[mask]
+        changes[mask]+=1
+    # Conflicting calibrated actions can occur on unseen rows. Abstain.
+    result[changes>1]=base[changes>1]
     return result
 
 
@@ -189,6 +193,7 @@ def self_test():
     assert list(apply(base,a,b,("agree","agree","agree")))==["50","NONE","300","NONE"]
     assert list(apply(base,a,b,("off","off","off")))==list(base)
     assert choose(base,a,b,a,0,1)!=("off",)*3
+    assert list(apply(np.array(["100"]),np.array(["NONE"]),np.array(["200"]),("off","a","b")))==["100"]
     print("Synthetic gating tests passed")
 
 
