@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from llm_ensemble_v7 import (
-    candidates, combine, groups_for, parse_answer, prompt, read_answer,
+    candidates, combine, groups_for, parse_answer, prompt, read_answer, read_queue,
 )
 
 
@@ -55,6 +55,17 @@ class LLMAdjudicatorTests(unittest.TestCase):
             path.write_text("chat_id,target_price\na,100\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 read_answer(path, rows)
+
+
+    def test_read_queue_validates_ids(self):
+        rows = [{"chat_id": "a"}, {"chat_id": "b"}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "queue.json"
+            path.write_text('[{"chat_id":"b"}]', encoding="utf-8")
+            self.assertEqual(read_queue(path, rows), {"b"})
+            path.write_text('[{"chat_id":"missing"}]', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                read_queue(path, rows)
 
     def test_combine_can_keep_baseline_when_llm_disagrees(self):
         predictions = np.asarray([
