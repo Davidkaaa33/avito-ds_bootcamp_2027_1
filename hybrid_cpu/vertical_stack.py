@@ -12,7 +12,8 @@ import numpy as np
 from sklearn.model_selection import StratifiedGroupKFold
 
 from features_v2 import read
-from finish_stack import V, apply, fit_thresholds, load, metrics, top
+
+V = ("Goods", "Transport", "Realty", "Services")
 
 NONE = "NONE"
 CONFIGS = {
@@ -28,6 +29,45 @@ CONFIGS = {
     "all": {"joint": 0.25, "lexical": 0.25, "meta": 0.25, "ranker": 0.25},
 }
 PENALTIES = (0.0, 0.5, 1.0)
+
+def apply(verticals, spans, confidence, thresholds):
+    return np.where(confidence >= np.asarray([thresholds[v] for v in verticals]), spans, NONE)
+
+
+def fit_thresholds(verticals, gold, spans, confidence, indices):
+    cuts = {}
+    for vertical in V:
+        ids = indices[(verticals[indices] == vertical) & np.isfinite(confidence[indices])]
+        target_count = np.count_nonzero((verticals[indices] == vertical) & (gold[indices] != NONE))
+        ids = ids[np.argsort(-confidence[ids], kind="stable")]
+        if not len(ids):
+            cuts[vertical] = np.inf
+            continue
+        ends = np.flatnonzero(np.r_[confidence[ids[:-1]] != confidence[ids[1:]], True])
+        correct = np.cumsum(spans[ids] == gold[ids])
+        f1 = 2 * correct[ends] / (target_count + ends + 1)
+        cuts[vertical] = float(confidence[ids[ends[np.argmax(f1)]]])
+    return cuts
+
+
+def metrics(verticals, gold, predicted):
+    per_vertical = {}
+    for vertical in V:
+        same = verticals == vertical
+        target_count = int(np.sum(same & (gold != NONE)))
+        predicted_count = int(np.sum(same & (predicted != NONE)))
+        correct = int(np.sum(same & (gold == predicted) & (gold != NONE)))
+        per_vertical[vertical] = {
+            "F1": 2 * correct / max(1, target_count + predicted_count),
+            "T": target_count,
+            "P": predicted_count,
+            "C": correct,
+        }
+    return {
+        "macro_f1": float(np.mean([item["F1"] for item in per_vertical.values()])),
+        "verticals": per_vertical,
+    }
+
 
 
 def groups_for(rows):
@@ -128,6 +168,7 @@ def bootstrap_delta(categories, gold, baseline, candidate, groups, repeats=2000,
 
 
 def run(archive, out, report_path, answer_path):
+    from finish_stack import load, top
     train, val, test = read(archive)
     categories = np.asarray([row["vertical"] for row in val])
     gold = np.asarray([row["target"] for row in val], dtype=object)
