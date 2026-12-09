@@ -14,7 +14,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 from .common import archived_code, data, load, strata, write_json
 from .evaluate import add_cover, evaluated_fold, make_options, write_records
 from .fit import fit_one
-from .measure import export_csv, metrics, summary
+from .measure import comparison_intervals, export_csv, metrics, summary
 
 
 def make_train_splits(train, seed=812, calibration_splits=4):
@@ -95,6 +95,7 @@ def run_seed(train, rows, work, seed, calibration_splits):
         raise AssertionError("Repeated OOF predictions must cover train exactly once")
 
     result = summary(rows, pooled, "ABC")
+    result.update(comparison_intervals(rows, pooled, "ABC"))
     result["seed"] = seed
     result["calibration_splits"] = calibration_splits
     result["split_sizes"] = [
