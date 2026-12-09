@@ -31,7 +31,7 @@ TAILS=[re.compile(x,re.I) for x in (
     S+UNIT+S+r"\d{1,3}"+S+r"(?:тыс\.?|т\.?|[кk])?",
     S+UNIT,
     S+r"(?:@|₽|€|\$)",
-    S+r"(?:"+UNIT+"|"+CURRENCY+")?"+S+r"(?:/|в"+S+r"|за"+S+r")"+S+PERIOD,
+    S+r"(?:"+UNIT+")?"+S+r"(?:"+CURRENCY+")?"+S+r"(?:/|в"+S+r"|за"+S+r")"+S+PERIOD,
     S+r"(?:"+UNIT+"|"+CURRENCY+")?"+S+r"(?:\+|с"+S+r")"+S+r"(?:ку|к\.у\.?|коммунал[а-яё]*|коммунальн[а-яё]*"+S+r"платеж[а-яё]*)",
 )]
 class Extended(SpanCandidates):
