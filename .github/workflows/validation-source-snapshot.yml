@@ -1,0 +1,28 @@
+name: validation-source-snapshot
+
+on:
+  push:
+    branches:
+      - validation/repeated-train-cv
+
+permissions:
+  contents: read
+
+jobs:
+  archive-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Package source only
+        run: |
+          zip -qr validation-source.zip . \
+            -x ".git/*" \
+            -x ".validation-work/*" \
+            -x "*.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-source-snapshot
+          path: validation-source.zip
+          retention-days: 1
