@@ -13,7 +13,7 @@ class SemanticFeatureTests(unittest.TestCase):
         ]
 
     def test_candidate_features_have_fixed_finite_shape(self):
-        values = candidate_features(self.turns, 1, 21, 30)
+        values = candidate_features(self.turns, 1, 17, 19)
         self.assertEqual(len(values), 28)
         self.assertTrue(all(math.isfinite(value) for value in values))
         self.assertEqual(values[0], 1.0)  # offer
@@ -23,8 +23,8 @@ class SemanticFeatureTests(unittest.TestCase):
 
     def test_seller_response_is_captured(self):
         values = candidate_features(self.turns, 1, 21, 30)
-        self.assertEqual(values[19], 1.0)  # seller rejection after the offer
-        self.assertEqual(values[20], 0.0)  # no seller counteroffer
+        self.assertEqual(values[20], 1.0)  # seller rejection after the offer
+        self.assertEqual(values[21], 0.0)  # no seller counteroffer
 
     def test_dialogue_features_have_fixed_shape(self):
         values = dialogue_features(self.turns)
