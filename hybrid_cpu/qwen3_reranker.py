@@ -192,7 +192,7 @@ def render_document(row, candidate, positions, messages=None):
     return (
         f"Vertical: {row['vertical']}\n"
         f"Candidate: {candidate_text}\n"
-        "The candidate is marked with double angle brackets when it occurs in a buyer turn.\n"
+        "The candidate is marked with ⟦ and ⟧ when it occurs in a buyer turn.\n"
         "Dialogue:\n"
         + "\n".join(lines)
     )
@@ -511,6 +511,17 @@ def main():
     val_all = np.full(len(val), "NONE", dtype=object)
     val_all[val_selected] = val_predictions
 
+    # Exclude validation dialogues whose chat_id or normalized content occurs in train.
+    combined_groups = grouped_ids(train + val)
+    train_groups = set(combined_groups[:len(train)])
+    val_clean_local = [
+        j for j, original in enumerate(val_selected)
+        if combined_groups[len(train) + int(original)] not in train_groups
+    ]
+    val_clean_rows = [val_rows[j] for j in val_clean_local]
+    val_clean_predictions = val_predictions[val_clean_local]
+    val_clean_covered = val_covered[val_clean_local]
+
     test_selected = selected_indices(test, selected)
     test_rows = [test[i] for i in test_selected]
     test_top, test_margin, _, _ = score_rows(
@@ -550,7 +561,12 @@ def main():
         ),
         "deployment_thresholds": _serializable_thresholds(deployment_thresholds),
         "val": metrics_selected(val, val_all, selected),
-        "val_candidate_coverage": coverage_summary(val, val_covered, selected),
+        "val_candidate_coverage": coverage_summary(val_rows, val_covered, selected),
+        "val_clean": metrics_selected(val_clean_rows, val_clean_predictions, selected),
+        "val_clean_candidate_coverage": coverage_summary(
+            val_clean_rows, val_clean_covered, selected
+        ),
+        "val_overlap_rows_removed": int(len(val_selected) - len(val_clean_local)),
         "folds": fold_reports,
         "output_mode": output_mode,
         "validation_note": (
@@ -571,6 +587,9 @@ def main():
             "deployment_thresholds": report["deployment_thresholds"],
             "val": report["val"],
             "val_candidate_coverage": report["val_candidate_coverage"],
+            "val_clean": report["val_clean"],
+            "val_clean_candidate_coverage": report["val_clean_candidate_coverage"],
+            "val_overlap_rows_removed": report["val_overlap_rows_removed"],
             "output_mode": output_mode,
         },
         ensure_ascii=False,
