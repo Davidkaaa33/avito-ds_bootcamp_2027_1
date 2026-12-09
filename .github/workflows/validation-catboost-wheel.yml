@@ -1,0 +1,32 @@
+name: validation-catboost-wheel
+
+on:
+  push:
+    branches:
+      - validation/repeated-train-cv
+
+permissions:
+  contents: read
+
+jobs:
+  download-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Download exact CatBoost wheel for local Python runtime
+        run: |
+          python -m pip download --no-deps --only-binary=:all: \
+            --dest wheelhouse \
+            --platform manylinux2014_x86_64 \
+            --python-version 3.13 \
+            --implementation cp \
+            --abi cp313 \
+            catboost==1.2.10
+          sha256sum wheelhouse/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catboost-1.2.10-cp313-linux-wheel
+          path: wheelhouse/*.whl
+          retention-days: 1
