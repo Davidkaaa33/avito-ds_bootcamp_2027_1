@@ -1,0 +1,22 @@
+name: Hybrid v3 feature tests
+
+on:
+  push:
+    branches:
+      - exp/v10-services-context-cues
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  feature-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install numpy scikit-learn pytest
+      - name: Run feature tests
+        run: python -m pytest -q tests/test_hybrid_v3_features.py
