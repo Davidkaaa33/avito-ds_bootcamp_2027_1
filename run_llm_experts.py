@@ -39,8 +39,10 @@ def main():
     p.add_argument("--max-steps",type=int,default=1100)
     p.add_argument("--evict",action="store_true")
     p.add_argument("--no-stack",action="store_true")
+    p.add_argument("--finish-partial",action="store_true",help="Resume Qwen32 extended into a separate full-schedule output, preserving the original expert and ensemble")
     a=p.parse_args()
     if a.train_minutes<=0 or a.max_steps<1 or len(a.models)!=len(set(a.models)):p.error("Invalid budget or repeated model")
+    if a.finish_partial and a.models!=["qwen32_extended"]:p.error("--finish-partial requires --models qwen32_extended")
     arc=checked_lock(a.root)
     _,val,test=load_data(arc,None)
     import torch
@@ -69,7 +71,42 @@ def main():
             if hr["recipe"]["archive"]!=sha(arc):raise ValueError("Hard-negative archive mismatch")
             for split,rows in (("val",val),("test",test)):
                 read_scores(hard/(split+"_scores.jsonl"),rows)
-        output=root/name
+        original=root/name
+        output=root/(name+"_full") if a.finish_partial else original
+        if a.finish_partial:
+            if not complete(original,val,test):raise ValueError("Original expert must finish scoring first")
+            source_recipe=json.loads((original/"recipe.json").read_text())
+            source_progress=json.loads((original/"training_progress.json").read_text())
+            source_state=original/"training_state.pt"
+            if source_recipe["archive"]!=sha(arc) or source_recipe["model"]!=model or source_recipe["max_steps"]!=a.max_steps:
+                raise ValueError("Original recipe mismatch; keep original --max-steps")
+            if source_progress["planned_steps"]!=a.max_steps or not 0<source_progress["completed_steps"]<a.max_steps:
+                raise ValueError("Expected a partially trained original expert")
+            if not source_state.is_file() or source_state.stat().st_size==0:raise ValueError("Missing original optimizer checkpoint")
+            output.mkdir(exist_ok=True)
+            dest=output/"training_state.pt"
+            marker=output/"resume_origin.json"
+            origin={"source":str(original),"state_sha256":sha(source_state),"completed_steps":source_progress["completed_steps"],"revision":source_recipe["revision"]}
+            if marker.exists():
+                if json.loads(marker.read_text())!=origin:raise ValueError("Resume source changed")
+            else:
+                if dest.exists() or (output/"training_progress.json").exists():raise ValueError("Unexpected existing resume artifacts")
+                if shutil.disk_usage(output).free<source_state.stat().st_size+6*2**30:
+                    raise SystemExit("Insufficient disk to preserve the original checkpoint")
+                # Validate the checkpoint before copying. The original is never changed.
+                state=torch.load(source_state,map_location="cpu",weights_only=True)
+                if state["step"]!=origin["completed_steps"] or state["config"]["total"]!=a.max_steps:
+                    raise ValueError("Original training state does not match progress")
+                del state
+                tmp=dest.with_suffix(".copying")
+                shutil.copyfile(source_state,tmp)
+                if sha(tmp)!=origin["state_sha256"]:raise IOError("Checkpoint copy verification failed")
+                tmp.replace(dest)
+                write_json(marker,origin)
+            if not dest.is_file():raise ValueError("Missing copied training state")
+            if not (output/"recipe.json").exists():write_json(output/"recipe.json",source_recipe)
+            elif json.loads((output/"recipe.json").read_text())!=source_recipe:raise ValueError("Full expert recipe changed")
+            print("FINISH_PARTIAL source step",origin["completed_steps"],"target",a.max_steps,flush=True)
         output.mkdir(exist_ok=True)
         manifest=output/"recipe.json"
         if manifest.exists():
@@ -83,8 +120,11 @@ def main():
             recipe={"model":model,"revision":info.sha,"archive":sha(arc),"max_steps":a.max_steps,"weights_bytes":sum(sizes)}
             write_json(manifest,recipe)
         local=cache/name
-        if complete(output,val,test):
-            print("Reusing complete expert",name,flush=True)
+        finished=complete(output,val,test)
+        if a.finish_partial:
+            finished=finished and (output/"full_scoring_complete.json").is_file() and json.loads((output/"training_progress.json").read_text()).get("full_schedule",False)
+        if finished:
+            print("Reusing complete expert",output.name,flush=True)
             done.append(output)
             if a.evict and local.is_dir() and not local.is_symlink():shutil.rmtree(local)
             continue
@@ -116,6 +156,11 @@ def main():
         print("Starting",name,flush=True)
         subprocess.run(cmd,check=True,env=env)
         if not complete(output,val,test):raise RuntimeError("Expert did not finish scoring")
+        if a.finish_partial:
+            progress=json.loads((output/"training_progress.json").read_text())
+            if not progress["full_schedule"] or progress["completed_steps"]!=a.max_steps:
+                raise RuntimeError("Still partial; rerun --finish-partial with identical recipe and more train-minutes")
+            write_json(output/"full_scoring_complete.json",{"completed_steps":progress["completed_steps"],"val_sha256":sha(output/"val_scores.jsonl"),"test_sha256":sha(output/"test_scores.jsonl")})
         done.append(output)
         print("EXPERT_READY",name,(output/"training_progress.json").read_text(),flush=True)
         if a.evict:
@@ -132,7 +177,7 @@ def main():
                 d=root/n
                 if d not in done and complete(d,val,test):paths.append(d)
         cmd=[sys.executable,"-u",str(Path(__file__).with_name("clean_diverse_stack.py")),"--root",str(a.root),
-             "--out",str(a.root/("llm_stack_"+"_".join(a.models)))]
+             "--out",str(a.root/("llm_stack_"+"_".join(a.models)+("_full" if a.finish_partial else "")))]
         for d in paths+done:cmd+=["--expert",str(d)]
         subprocess.run(cmd,check=True,env=env)
     print("LLM_EXPERTS_READY; DEVELOPMENT ONLY; audit still closed",flush=True)
