@@ -21,6 +21,7 @@ MODELS={
     "mistral":("unsloth/Mistral-Nemo-Instruct-2407-bnb-4bit",5411,4,8),
     "llama":("unsloth/Meta-Llama-3.1-8B-Instruct-bnb-4bit",5412,4,8),
     "qwen32":("unsloth/Qwen2.5-32B-Instruct-bnb-4bit",5413,2,4),
+    "qwen32_extended":("unsloth/Qwen2.5-32B-Instruct-bnb-4bit",8421,4,8),
 }
 PATTERNS=["*.safetensors","*.json","*.model","*.jinja","*.txt","*.tiktoken"]
 def complete(folder,val,test):
@@ -60,6 +61,14 @@ def main():
     done=[]
     for name in a.models:
         model,seed,batch,eval_batch=MODELS[name]
+        extended=name=="qwen32_extended"
+        hard=a.root/"hard_negative_v1"
+        if extended:
+            if not (hard/"report.json").is_file():raise ValueError("Complete hard-negative expert first")
+            hr=json.loads((hard/"report.json").read_text())
+            if hr["recipe"]["archive"]!=sha(arc):raise ValueError("Hard-negative archive mismatch")
+            for split,rows in (("val",val),("test",test)):
+                read_scores(hard/(split+"_scores.jsonl"),rows)
         output=root/name
         output.mkdir(exist_ok=True)
         manifest=output/"recipe.json"
@@ -82,9 +91,9 @@ def main():
         have=sum(p.stat().st_size for p in local.rglob("*.safetensors") if p.is_file()) if local.exists() else 0
         remaining=max(0,recipe["weights_bytes"]-have)
         disk=shutil.disk_usage(cache).free
-        reserve=4*2**30
+        reserve=(6 if extended else 4)*2**30
         print(name,"download remaining GiB",round(remaining/2**30,2),"free GiB",round(disk/2**30,2),flush=True)
-        if disk<remaining+reserve:raise SystemExit("Not enough disk for this expert plus 4 GiB reserve. No existing caches deleted.")
+        if disk<remaining+reserve:raise SystemExit(f"Not enough disk for this expert plus {reserve/2**30:.0f} GiB reserve. No existing caches deleted.")
         snapshot_download(repo_id=model,revision=recipe["revision"],local_dir=local,allow_patterns=PATTERNS,max_workers=2)
         b=a.root/"baseline"
         cmd=[sys.executable,"-u",str(Path(__file__).with_name("gpu_choice_lora.py")),
@@ -96,6 +105,13 @@ def main():
              "--token-budget","2304","--epochs","1","--max-steps",str(a.max_steps),
              "--train-minutes",str(a.train_minutes),"--save-every","100",
              "--services-weight","4","--realty-weight","2","--lr","5e-5"]
+        if extended:
+            for flag,value in (("--max-len","2048"),("--token-budget","4096"),("--services-weight","5"),("--realty-weight","3")):
+                cmd[cmd.index(flag)+1]=value
+            cmd+=["--extended-candidates","--extra-scores",str(hard)]
+            for n in ("mistral","llama"):
+                expert=root/n
+                if complete(expert,val,test):cmd+=["--extra-scores",str(expert)]
         if (output/"training_state.pt").exists():cmd+=["--resume"]
         print("Starting",name,flush=True)
         subprocess.run(cmd,check=True,env=env)
@@ -110,6 +126,11 @@ def main():
         # Include previous completed diverse encoders if available; fixed architecture list.
         paths=[a.root/"diverse"/n for n in ("mdeberta","xlmr")]
         paths=[d for d in paths if all((d/f).is_file() for f in ("val_scores.jsonl","test_scores.jsonl"))]
+        if "qwen32_extended" in a.models:
+            paths.append(a.root/"hard_negative_v1")
+            for n in ("mistral","llama"):
+                d=root/n
+                if d not in done and complete(d,val,test):paths.append(d)
         cmd=[sys.executable,"-u",str(Path(__file__).with_name("clean_diverse_stack.py")),"--root",str(a.root),
              "--out",str(a.root/("llm_stack_"+"_".join(a.models)))]
         for d in paths+done:cmd+=["--expert",str(d)]
