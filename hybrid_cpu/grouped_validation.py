@@ -173,45 +173,78 @@ def run(archive, out):
     groups = val_groups_all[clean_indices]
     indices = np.arange(len(clean_val))
 
-    # Outer folds estimate the complete policy-selection + threshold-calibration
-    # procedure. Neither the held labels nor held groups enter inner selection.
-    outer_folds = make_grouped_folds(
-        indices, verticals, gold, groups, n_splits=5, seed=812
-    )
-    nested_predictions = np.full(len(clean_val), "NONE", dtype=object)
-    outer_report = []
+    # Repeat the complete outer grouped evaluation on fixed seeds. These runs
+    # share the same rows and are sensitivity checks, not independent samples.
+    seeds = (812, 19, 71)
+    nested_runs = {}
+    for seed in seeds:
+        outer_folds = make_grouped_folds(
+            indices, verticals, gold, groups, n_splits=5, seed=seed
+        )
+        nested_predictions = np.full(len(clean_val), "NONE", dtype=object)
+        outer_report = []
 
-    for fold_number, (calibration, held) in enumerate(outer_folds):
-        chosen, inner_scores = select_policy(
-            val_policy_scores,
-            calibration,
-            verticals,
-            gold,
-            groups,
-            n_splits=4,
-            seed=812 + 97 * (fold_number + 1),
-        )
-        span, confidence = val_policy_scores[chosen]
-        thresholds = fit_thresholds(
-            verticals, gold, span, confidence, calibration
-        )
-        nested_predictions[held] = apply(
-            verticals[held], span[held], confidence[held], thresholds
-        )
-        outer_report.append(
-            {
-                "fold": fold_number,
-                "calibration_rows": int(len(calibration)),
-                "held_rows": int(len(held)),
-                "selected_policy": policy_label(chosen),
-                "held_metrics": metrics(
-                    verticals[held], gold[held], nested_predictions[held]
-                ),
-                "inner_policy_scores": inner_scores,
-            }
-        )
+        for fold_number, (calibration, held) in enumerate(outer_folds):
+            chosen, inner_scores = select_policy(
+                val_policy_scores,
+                calibration,
+                verticals,
+                gold,
+                groups,
+                n_splits=4,
+                seed=seed + 97 * (fold_number + 1),
+            )
+            span, confidence = val_policy_scores[chosen]
+            thresholds = fit_thresholds(
+                verticals, gold, span, confidence, calibration
+            )
+            nested_predictions[held] = apply(
+                verticals[held], span[held], confidence[held], thresholds
+            )
+            outer_report.append(
+                {
+                    "fold": fold_number,
+                    "calibration_rows": int(len(calibration)),
+                    "held_rows": int(len(held)),
+                    "selected_policy": policy_label(chosen),
+                    "held_metrics": metrics(
+                        verticals[held], gold[held], nested_predictions[held]
+                    ),
+                    "inner_policy_scores": inner_scores,
+                }
+            )
 
-    nested_metrics = metrics(verticals, gold, nested_predictions)
+        nested_runs[seed] = {
+            "metrics": metrics(verticals, gold, nested_predictions),
+            "outer_folds": outer_report,
+            "predictions": nested_predictions,
+        }
+
+    nested_metrics = nested_runs[812]["metrics"]
+    nested_macro = [nested_runs[seed]["metrics"]["macro_f1"] for seed in seeds]
+    nested_summary = {
+        "seeds": list(seeds),
+        "mean_macro_f1": float(np.mean(nested_macro)),
+        "std_macro_f1": float(np.std(nested_macro)),
+        "min_macro_f1": float(np.min(nested_macro)),
+        "max_macro_f1": float(np.max(nested_macro)),
+        "mean_vertical_f1": {
+            vertical: float(np.mean([
+                nested_runs[seed]["metrics"]["verticals"][vertical]["F1"]
+                for seed in seeds
+            ]))
+            for vertical in V
+        },
+    }
+    oof_path = out / "grouped_oof_seed_812.csv"
+    with oof_path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, lineterminator="\\n")
+        writer.writerow(["chat_id", "vertical", "target", "prediction"])
+        writer.writerows(
+            (row["chat_id"], row["vertical"], gold[index],
+             nested_runs[812]["predictions"][index])
+            for index, row in enumerate(clean_val)
+        )
 
     # Deployment policy is selected on all clean validation rows with grouped
     # cross-fitting; thresholds are then fitted on all clean validation rows.
@@ -248,7 +281,14 @@ def run(archive, out):
             "groups_clean": int(len(set(groups.tolist()))),
         },
         "nested_cross_fitted": nested_metrics,
-        "outer_folds": outer_report,
+        "nested_cross_fitted_by_seed": {
+            str(seed): nested_runs[seed]["metrics"] for seed in seeds
+        },
+        "nested_summary": nested_summary,
+        "outer_folds_by_seed": {
+            str(seed): nested_runs[seed]["outer_folds"] for seed in seeds
+        },
+        "nested_oof_predictions_path": str(oof_path),
         "deployment": {
             "policy": policy_label(final_policy),
             "inner_grouped_cv_scores": final_selection_scores,
