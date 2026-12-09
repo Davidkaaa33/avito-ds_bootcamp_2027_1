@@ -116,7 +116,7 @@ def select_top(rows, indices, verticals, priorities, baseline, confidence, thres
     return selected
 
 
-def run(archive, out, val_path, test_path, report_path, val_limit, test_limit):
+def run(archive, out, val_path, test_path, base_val_path, base_test_path, report_path, val_limit, test_limit):
     from features_v2 import read
     from finish_stack import V, apply, fit_thresholds, metrics
     train, val, test = read(archive)
@@ -186,6 +186,14 @@ def run(archive, out, val_path, test_path, report_path, val_limit, test_limit):
         if item["chat_id"] not in test_by_id or item["priority"] > test_by_id[item["chat_id"]]["priority"]:
             test_by_id[item["chat_id"]] = item
     test_queue = sorted(test_by_id.values(), key=lambda item: (-item["priority"], item["chat_id"]))
+    test_predictions = apply(test_categories, test_span, test_conf, test_thresholds)
+
+    import csv
+    for path, rows, predictions in ((base_val_path, val, val_predictions), (base_test_path, test, test_predictions)):
+        with path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.writer(file, lineterminator="\\n")
+            writer.writerow(["chat_id", "target_price"])
+            writer.writerows((row["chat_id"], prediction) for row, prediction in zip(rows, predictions, strict=True))
 
     val_path.write_text(json.dumps(val_queue, ensure_ascii=False, indent=2), encoding="utf-8")
     test_path.write_text(json.dumps(test_queue, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -207,6 +215,8 @@ def run(archive, out, val_path, test_path, report_path, val_limit, test_limit):
         "folds": fold_error_counts,
         "val_queue_file": str(val_path),
         "test_queue_file": str(test_path),
+        "base_val_oof_file": str(base_val_path),
+        "base_test_file": str(base_test_path),
     }
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
@@ -218,6 +228,8 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--val-output", type=Path, default=Path("review_queue_val.json"))
     parser.add_argument("--test-output", type=Path, default=Path("review_queue_test.json"))
+    parser.add_argument("--base-val-output", type=Path, default=Path("base_val_oof.csv"))
+    parser.add_argument("--base-test-output", type=Path, default=Path("base_test.csv"))
     parser.add_argument("--report", type=Path, default=Path("review_queue_report.json"))
     parser.add_argument("--val-limit-per-vertical-per-fold", type=int, default=6)
     parser.add_argument("--test-limit-per-vertical", type=int, default=25)
@@ -225,7 +237,8 @@ def main():
     if args.val_limit_per_vertical_per_fold < 1 or args.test_limit_per_vertical < 1:
         parser.error("Queue limits must be positive")
     run(
-        args.archive, args.out, args.val_output, args.test_output, args.report,
+        args.archive, args.out, args.val_output, args.test_output,
+        args.base_val_output, args.base_test_output, args.report,
         args.val_limit_per_vertical_per_fold, args.test_limit_per_vertical,
     )
 
