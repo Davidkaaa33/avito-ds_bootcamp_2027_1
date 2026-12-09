@@ -99,6 +99,20 @@ def read_answer(path, rows):
     return by_id
 
 
+def read_queue(path, rows):
+    if path is None:
+        return None
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    ids = {
+        item["chat_id"] if isinstance(item, dict) else item
+        for item in payload
+    }
+    expected = {row["chat_id"] for row in rows}
+    if not ids or not ids <= expected:
+        raise ValueError("Queue contains unknown chat IDs or is empty")
+    return ids
+
+
 def candidates(row, generator, baseline=None):
     result = {}
     for turn_index, message in enumerate(turns(row), 1):
@@ -221,12 +235,15 @@ def query(url, model, messages, spans, key, max_tokens):
             time.sleep(2 ** attempt)
 
 
-def predict(rows, generator, retrieval, model, url, view, args, db, baseline_map):
+def predict(rows, generator, retrieval, model, url, view, args, db, baseline_map, queue_ids=None):
     output = {}
     jobs = []
     for row in rows:
         chat_id = row["chat_id"]
         baseline = baseline_map.get(chat_id) if baseline_map else None
+        if queue_ids is not None and chat_id not in queue_ids:
+            output[chat_id] = baseline if baseline is not None else "NONE"
+            continue
         spans, locations = candidates(row, generator, baseline)
         if not spans:
             output[chat_id] = "NONE"
@@ -302,6 +319,8 @@ def main():
     parser.add_argument("--allow-remote", action="store_true")
     parser.add_argument("--base-val-csv", type=Path)
     parser.add_argument("--base-test-csv", type=Path)
+    parser.add_argument("--queue-val-json", type=Path)
+    parser.add_argument("--queue-test-json", type=Path)
     parser.add_argument("--shots", type=int, default=4)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--max-tokens", type=int, default=2048)
@@ -313,6 +332,10 @@ def main():
 
     if bool(args.base_val_csv) != bool(args.base_test_csv):
         parser.error("--base-val-csv and --base-test-csv must be supplied together")
+    if bool(args.queue_val_json) != bool(args.queue_test_json):
+        parser.error("--queue-val-json and --queue-test-json must be supplied together")
+    if args.queue_val_json and not args.base_val_csv:
+        parser.error("Queue mode requires baseline CSVs for both validation and test")
     urls = args.url or ["http://127.0.0.1:8000/v1"]
     if len(urls) == 1:
         urls *= len(args.model)
@@ -336,6 +359,8 @@ def main():
     ]
     baseline_val = read_answer(args.base_val_csv, val)
     baseline_test = read_answer(args.base_test_csv, test)
+    queue_val = read_queue(args.queue_val_json, val)
+    queue_test = read_queue(args.queue_test_json, test)
 
     generator = SpanCandidates(row["target"] for row in train)
     retrieval = Retrieval(train) if args.shots else None
@@ -348,7 +373,7 @@ def main():
     db = sqlite3.connect(args.cache)
     db.execute("CREATE TABLE IF NOT EXISTS predictions(hash TEXT PRIMARY KEY, answer TEXT NOT NULL)")
     predictions = np.asarray([
-        predict(val, generator, retrieval, model, url, index, args, db, baseline_val)
+        predict(val, generator, retrieval, model, url, index, args, db, baseline_val, queue_val)
         for index, (model, url) in enumerate(zip(args.model, urls))
     ])
     if baseline_val is not None:
@@ -387,7 +412,7 @@ def main():
 
     if not args.val_only:
         llm_test = np.asarray([
-            predict(test, generator, retrieval, model, url, index, args, db, baseline_test)
+            predict(test, generator, retrieval, model, url, index, args, db, baseline_test, queue_test)
             for index, (model, url) in enumerate(zip(args.model, urls))
         ])
         if baseline_test is not None:
