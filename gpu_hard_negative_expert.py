@@ -235,7 +235,9 @@ def main():
         del hard
     print("Scoring development",flush=True)
     raw=score(model,prepare(val,tok,g,a),len(val),tok,a)
-    write_scores(out/"val_scores.jsonl",val,raw)
+    val_tmp=out/"val_scores.jsonl.tmp"
+    write_scores(val_tmp,val,raw)
+    val_tmp.replace(out/"val_scores.jsonl")
     v=np.array([r["vertical"] for r in val]);t=np.array([r["target"] for r in val]);sp,cf=top(raw)
     folds=StratifiedGroupKFold(5,shuffle=True,random_state=812).split(t,[f"{x}/{y!='NONE'}" for x,y in zip(v,t)],[group(r) for r in val])
     pred=np.full(len(val),"NONE",dtype=object)
@@ -249,9 +251,18 @@ def main():
     print(json.dumps(report,indent=2),flush=True)
     print("Scoring masked rows",flush=True)
     raw=score(model,prepare(test,tok,g,a),len(test),tok,a)
-    write_scores(out/"test_scores.jsonl",test,raw)
+    test_tmp=out/"test_scores.jsonl.tmp"
+    write_scores(test_tmp,test,raw)
+    test_tmp.replace(out/"test_scores.jsonl")
     sp,cf=top(raw);tv=np.array([r["vertical"] for r in test])
-    write_answer(out/"answer_cross.csv",test,apply_thresholds(tv,sp,cf,cut))
+    answer_tmp=out/"answer_cross.csv.tmp"
+    write_answer(answer_tmp,test,apply_thresholds(tv,sp,cf,cut))
+    answer_tmp.replace(out/"answer_cross.csv")
     write_json(out/"report.json",report)
+    files=("recipe.json","warm.pt","ranker.pt","val_scores.jsonl","test_scores.jsonl",
+           "answer_cross.csv","report.json")
+    artifact_manifest={"recipe":recipe,"files":{name:sha(out/name) for name in files if (out/name).is_file()}}
+    write_json(out/"artifact_manifest.json",artifact_manifest)
+    print("ARTIFACT_MANIFEST_SAVED",out/"artifact_manifest.json",flush=True)
     print("HARD_NEGATIVE_READY; development only",flush=True)
 if __name__=="__main__":main()
