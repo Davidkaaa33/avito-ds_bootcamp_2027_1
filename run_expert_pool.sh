@@ -72,10 +72,12 @@ fi
 
 echo "LLM models: ${LLM_MODELS[*]}"
 EVICT=()
+RESUME=()
 if [[ "${EXPERT_KEEP_LLM_CACHE:-0}" != "1" ]]; then EVICT=(--evict); fi
+if [[ "${EXPERT_RESUME_PARTIAL:-0}" == "1" ]]; then RESUME=(--resume-partial); fi
 python -u run_llm_experts.py --root "$ROOT" --models "${LLM_MODELS[@]}" \
     --train-minutes "${EXPERT_TRAIN_MINUTES:-20}" \
-    --max-steps "${EXPERT_MAX_STEPS:-1100}" "${EVICT[@]}"
+    --max-steps "${EXPERT_MAX_STEPS:-1100}" "${EVICT[@]}" "${RESUME[@]}"
 
 echo "===== EXPERT POOL COMPLETE ====="
 echo "Scores and stack: $ROOT/llm_stack_all_experts"
