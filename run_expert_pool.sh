@@ -11,45 +11,26 @@ ARCHIVE="${2:-/workspace/candidates.zip}"
     exit 1
 }
 
-# Create a reproducible lock around the supplied train/val/test archive.
-python - "$ROOT" "$ARCHIVE" <<'PY'
-import hashlib, json, shutil, sys, zipfile
+# Use the repository's guarded split. Never copy the raw archive directly into the lock.
+if [[ ! -e "$ROOT" ]]; then
+    python -u validation_guard.py prepare --archive "$ARCHIVE" --root "$ROOT"
+fi
+[[ -s "$ROOT/development.zip" && -s "$ROOT/manifest.json" ]] || {
+    echo "Lock is incomplete. Do not construct it manually; use validation_guard.py prepare."
+    exit 1
+}
+python - "$ROOT" <<'PY'
+import sys
 from pathlib import Path
-root, source = map(Path, sys.argv[1:])
-root.mkdir(parents=True, exist_ok=True)
-target = root / "development.zip"
-manifest = root / "manifest.json"
-digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-
-with zipfile.ZipFile(source) as z:
-    names = set(z.namelist())
-    missing = {"train.csv", "val.csv", "test.csv"} - names
-    if missing:
-        raise SystemExit(f"Archive is missing root CSV files: {sorted(missing)}")
-
-if target.exists():
-    if digest(target) != digest(source):
-        raise SystemExit("Existing development.zip differs from supplied archive; refusing to overwrite.")
-else:
-    if manifest.exists():
-        raise SystemExit("Manifest exists but development.zip is missing; refusing to reconstruct the lock.")
-    shutil.copy2(source, target)
-
-expected = digest(target)
-if manifest.exists():
-    data = json.loads(manifest.read_text())
-    if data.get("development_sha256") != expected:
-        raise SystemExit("Existing manifest does not match development.zip.")
-else:
-    other = [p.name for p in root.iterdir() if p.name not in {"development.zip"}]
-    if other:
-        raise SystemExit(f"Unmanifested files already exist in lock directory: {other[:10]}")
-    manifest.write_text(json.dumps({"development_sha256": expected}, indent=2) + "\n")
-
 from clean_text_stack import checked_lock
+root=Path(sys.argv[1])
 checked_lock(root)
-print("LOCK_READY", target, expected, flush=True)
+print("LOCK_READY", root / "development.zip", flush=True)
 PY
+
+# Reuse complete baseline stages; train only missing ones.
+echo "===== STAGE 0: FROZEN BASE EXPERTS ====="
+bash run_clean_baseline.sh "$ROOT"
 
 # GPU preflight and memory-based model roster.
 read -r VRAM_GB GPU_NAME < <(python - <<'PY'
