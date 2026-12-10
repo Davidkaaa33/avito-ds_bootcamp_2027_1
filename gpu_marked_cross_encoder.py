@@ -37,16 +37,29 @@ def prepare(rows,tok,gen,a,train=False):
         counts={s:sum(z==s for _,_,z in hits) for s in distinct}
         neg=max(1,len(distinct-{gold}))
         for x,y,s in hits:
-            prefix=tok.encode(f"{r['vertical']}. Предлагаемая цена: {s}.\nДиалог:\n",add_special_tokens=False)
             mid=left_marker+tok.encode(s,add_special_tokens=False)+right_marker
-            remaining=a.max_len-2-len(prefix)-len(mid)
+            if a.pair_mode:
+                query=tok.encode(
+                    f"Категория: {r['vertical']}. Кандидат цены: {s}. "
+                    "Определи по диалогу, предложил ли покупатель эту цену или прямо назвал ее приемлемой в текущей сделке.",
+                    add_special_tokens=False)
+                prefix=tok.encode("Диалог:\\n",add_special_tokens=False)
+                special=tok.num_special_tokens_to_add(pair=True)
+                remaining=a.max_len-special-len(query)-len(prefix)-len(mid)
+            else:
+                query=None
+                prefix=tok.encode(f"{r['vertical']}. Предлагаемая цена: {s}.\\nДиалог:\\n",add_special_tokens=False)
+                special=tok.num_special_tokens_to_add(pair=False)
+                remaining=a.max_len-special-len(prefix)-len(mid)
             if remaining<8:continue
             before=tok.encode(text[:x],add_special_tokens=False,verbose=False)
             after=tok.encode(text[y:],add_special_tokens=False,verbose=False)
             nleft=min(len(before),(remaining+1)//2)
             nright=min(len(after),remaining-nleft)
             nleft=min(len(before),remaining-nright)
-            ids=[tok.bos_token_id]+prefix+(before[-nleft:] if nleft else [])+mid+after[:nright]+[tok.eos_token_id]
+            passage=prefix+(before[-nleft:] if nleft else [])+mid+after[:nright]
+            ids=(tok.build_inputs_with_special_tokens(query,passage) if a.pair_mode
+                 else [tok.bos_token_id]+passage+[tok.eos_token_id])
             positive=s==gold
             vert_weight={"Services":a.services_weight,"Realty":a.realty_weight}.get(r["vertical"],1.)
             weight=vert_weight/(counts[s]*(1 if positive else neg))
@@ -103,6 +116,8 @@ def main():
     p.add_argument("--services-weight",type=float,default=4.)
     p.add_argument("--realty-weight",type=float,default=2.)
     p.add_argument("--seed",type=int,default=3407)
+    p.add_argument("--pair-mode",action="store_true",
+                   help="Encode candidate instruction and marked dialogue as a query-passage pair (for rerankers)")
     a=p.parse_args()
     if not torch.cuda.is_available():raise SystemExit("CUDA required")
     if a.max_len>512 or a.max_len%8 or a.max_len<64: p.error("invalid max-len")
