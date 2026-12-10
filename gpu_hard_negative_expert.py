@@ -4,6 +4,7 @@ The development error export and private audit are never read.
 import argparse
 import json
 import math
+import os
 import random
 import re
 import time
@@ -50,18 +51,54 @@ class Extended(SpanCandidates):
         blocked=[m.span() for pat in (ESCAPES,PLACEHOLDER) for m in pat.finditer(text)]
         return {(x,y) for x,y in out if y>x and text[x:y].strip()==text[x:y]
                 and not any(x<b and y>a for a,b in blocked)}
+def atomic_torch_save(obj,path):
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    tmp=path.with_name(path.name+".tmp")
+    with tmp.open("wb") as f:
+        torch.save(obj,f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp,path)
+    try:
+        fd=os.open(path.parent,os.O_RDONLY)
+        os.fsync(fd)
+        os.close(fd)
+    except OSError:
+        pass
+
 def atomic_model(model,path):
-    tmp=path.with_suffix(".tmp")
-    torch.save({k:v.detach().cpu().bfloat16() if v.is_floating_point() else v.detach().cpu()
-                for k,v in model.state_dict().items()},tmp)
-    tmp.replace(path)
-def train_stage(model,tok,jobs,a,steps,lr,seed):
+    state={k:v.detach().cpu().bfloat16() if v.is_floating_point() else v.detach().cpu()
+           for k,v in model.state_dict().items()}
+    atomic_torch_save(state,path)
+
+def train_stage(model,tok,jobs,a,steps,lr,seed,stage,checkpoint_path):
     if not jobs:raise ValueError("No jobs")
     opt=torch.optim.AdamW(model.parameters(),lr=lr,weight_decay=.01,fused=True)
     total=min(steps,math.ceil(len(jobs)/a.batch))
     sch=get_linear_schedule_with_warmup(opt,max(1,total//20),total)
+    start=0
+    checkpoint_path=Path(checkpoint_path)
+    if checkpoint_path.is_file():
+        ckpt=torch.load(checkpoint_path,map_location="cpu",weights_only=False)
+        expected={"stage":stage,"total":total,"lr":lr,"seed":seed,"batch":a.batch}
+        actual={k:ckpt.get(k) for k in expected}
+        if actual!=expected:
+            raise ValueError(f"Checkpoint recipe mismatch: {actual} != {expected}")
+        model.load_state_dict(ckpt["model"])
+        opt.load_state_dict(ckpt["optimizer"])
+        sch.load_state_dict(ckpt["scheduler"])
+        torch.set_rng_state(ckpt["torch_rng"])
+        torch.cuda.set_rng_state_all(ckpt["cuda_rng"])
+        start=int(ckpt["step"])
+        if not 0<=start<=total:raise ValueError("Invalid checkpoint step")
+        print("RESUMING",stage,"from step",start,"/",total,flush=True)
+    else:
+        print("STARTING",stage,"from step 0 /",total,flush=True)
     model.train()
+    step=start
     for step,b in enumerate(batches(jobs,a.batch,random.Random(seed)),1):
+        if step<=start:continue
         ids,mask,y,w=collate(b,tok)
         opt.zero_grad(set_to_none=True)
         with torch.autocast("cuda",dtype=torch.bfloat16):
@@ -74,9 +111,19 @@ def train_stage(model,tok,jobs,a,steps,lr,seed):
         opt.step();sch.step()
         if step==1 or step%100==0 or step==total:
             print("train",step,"/",total,"loss",round(float(loss.detach()),5),flush=True)
-        if step>=total:break
+        if step%200==0 or step==total:
+            payload={
+                "stage":stage,"total":total,"lr":lr,"seed":seed,"batch":a.batch,"step":step,
+                "model":{k:v.detach().cpu().bfloat16() if v.is_floating_point() else v.detach().cpu()
+                         for k,v in model.state_dict().items()},
+                "optimizer":opt.state_dict(),"scheduler":sch.state_dict(),
+                "torch_rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all(),
+            }
+            atomic_torch_save(payload,checkpoint_path)
+            print("CHECKPOINT_SAVED",stage,step,"/",total,str(checkpoint_path),flush=True)
     del opt,sch
     return step
+
 def mine(jobs,logits,rows,seed):
     grouped=defaultdict(list)
     for job in jobs:grouped[job[0]].append(job)
@@ -152,7 +199,7 @@ def main():
     if tok.bos_token_id is None:tok.bos_token=tok.cls_token
     if tok.eos_token_id is None:tok.eos_token=tok.sep_token
     model=AutoModelForSequenceClassification.from_pretrained(a.model,num_labels=1).cuda()
-    final=out/"ranker.pt";warm=out/"warm.pt"
+    final=out/"ranker.pt";warm=out/"warm.pt";resume=out/"training_resume.pt"
     if final.is_file():
         model.load_state_dict(torch.load(final,map_location="cpu",weights_only=True))
         print("Reusing final trained weights",flush=True)
@@ -161,18 +208,30 @@ def main():
         tr=prepare(train,tok,g,a,True)
         if warm.is_file():
             model.load_state_dict(torch.load(warm,map_location="cpu",weights_only=True))
-            print("Resuming from completed warm phase",flush=True)
+            print("Reusing completed warm phase",flush=True)
+            if resume.is_file():
+                stale=torch.load(resume,map_location="cpu",weights_only=False)
+                if stale.get("stage")=="warm" and stale.get("step")==stale.get("total"):
+                    resume.unlink()
+                    print("Removed completed warm-phase resume file",flush=True)
         else:
             print("Phase 1: initial supervised training",flush=True)
-            train_stage(model,tok,tr,a,a.warm_steps,2e-5,a.seed)
+            train_stage(model,tok,tr,a,a.warm_steps,2e-5,a.seed,"warm",resume)
             atomic_model(model,warm)
+            if resume.is_file():
+                stale=torch.load(resume,map_location="cpu",weights_only=False)
+                if stale.get("stage")=="warm" and stale.get("step")==stale.get("total"):
+                    resume.unlink()
+            print("WARM_WEIGHTS_SAVED",warm,flush=True)
         print("Phase 2: mining difficult TRAIN examples",flush=True)
         logits=score(model,tr,len(train),tok,a)
         hard=mine(tr,logits,train,a.seed+1)
         del tr,logits
         print("Phase 3: hard-negative fine-tuning",flush=True)
-        train_stage(model,tok,hard,a,a.hard_steps,8e-6,a.seed+2)
+        train_stage(model,tok,hard,a,a.hard_steps,8e-6,a.seed+2,"hard",resume)
         atomic_model(model,final)
+        if resume.is_file():resume.unlink()
+        print("FINAL_WEIGHTS_SAVED",final,flush=True)
         del hard
     print("Scoring development",flush=True)
     raw=score(model,prepare(val,tok,g,a),len(val),tok,a)
