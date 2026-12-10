@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 LOCK="${1:-/workspace/validation_lock}"
 OUT="$LOCK/hard_negative_v1"
 STACK="$LOCK/hard_negative_stack_v1"
-RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)"
+RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$"
 RUN_META="$LOCK/a100_run_metadata"
 BACKUP_ROOT="${A100_BACKUP_ROOT:-/workspace/a100_artifact_backups}"
 LOG_FILE="${A100_LOG_FILE:-/workspace/a100_hard_negative.log}"
@@ -66,7 +66,7 @@ flock -n 9 || { echo "Another A100 experiment is already running." >&2; exit 1; 
 # Preflight the locked data, GPU, disk, baseline and optional LLM experts.
 # Only complete experts trained on this exact development archive are included.
 OPTIONAL_FILE=$(mktemp "$LOCK/a100_optional_experts.XXXXXX")
-trap 'rm -f "$OPTIONAL_FILE"' EXIT
+trap 'rm -f "$OPTIONAL_FILE"; backup_snapshot exit || true' EXIT
 python - "$LOCK" > "$OPTIONAL_FILE" <<'PY'
 import json, shutil, sys
 from pathlib import Path
@@ -122,7 +122,7 @@ for name in ("mistral", "llama"):
 PY
 mapfile -t OPTIONAL_EXPERTS < "$OPTIONAL_FILE"
 rm -f "$OPTIONAL_FILE"
-trap - EXIT
+trap 'backup_snapshot exit || true' EXIT
 
 export HF_HUB_DISABLE_XET=1
 export HF_HUB_DISABLE_PROGRESS_BARS=1
