@@ -43,9 +43,11 @@ def main():
     p.add_argument("--evict",action="store_true")
     p.add_argument("--no-stack",action="store_true")
     p.add_argument("--finish-partial",action="store_true",help="Resume Qwen32 extended into a separate full-schedule output, preserving the original expert and ensemble")
+    p.add_argument("--resume-partial",action="store_true",help="Resume any partially trained expert in its existing output directory")
     a=p.parse_args()
     if a.train_minutes<=0 or a.max_steps<1 or len(a.models)!=len(set(a.models)):p.error("Invalid budget or repeated model")
     if a.finish_partial and a.models!=["qwen32_extended"]:p.error("--finish-partial requires --models qwen32_extended")
+    if a.finish_partial and a.resume_partial:p.error("Choose either --finish-partial or --resume-partial")
     arc=checked_lock(a.root)
     _,val,test=load_data(arc,None)
     import torch
@@ -131,6 +133,8 @@ def main():
         finished=complete(output,val,test)
         if a.finish_partial:
             finished=finished and (output/"full_scoring_complete.json").is_file() and json.loads((output/"training_progress.json").read_text()).get("full_schedule",False)
+        elif a.resume_partial and finished:
+            finished=bool(json.loads((output/"training_progress.json").read_text()).get("full_schedule",False))
         if finished:
             print("Reusing complete expert",output.name,flush=True)
             done.append(output)
@@ -165,6 +169,8 @@ def main():
         print("Starting",name,flush=True)
         subprocess.run(cmd,check=True,env=env)
         if not complete(output,val,test):raise RuntimeError("Expert did not finish scoring")
+        if a.resume_partial and not json.loads((output/"training_progress.json").read_text()).get("full_schedule",False):
+            raise SystemExit("Expert remains partial; rerun with identical --max-steps and --resume-partial")
         if a.finish_partial:
             progress=json.loads((output/"training_progress.json").read_text())
             if not progress["full_schedule"] or progress["completed_steps"]!=a.max_steps:
