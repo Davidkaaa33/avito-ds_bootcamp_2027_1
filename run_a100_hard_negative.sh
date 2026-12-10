@@ -7,6 +7,35 @@ cd "$(dirname "$0")"
 LOCK="${1:-/workspace/validation_lock}"
 OUT="$LOCK/hard_negative_v1"
 STACK="$LOCK/hard_negative_stack_v1"
+RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)"
+RUN_META="$LOCK/a100_run_metadata"
+BACKUP_ROOT="${A100_BACKUP_ROOT:-/workspace/a100_artifact_backups}"
+LOG_FILE="${A100_LOG_FILE:-/workspace/a100_hard_negative.log}"
+
+backup_snapshot() {
+  local label="${1:-exit}"
+  local dest="$BACKUP_ROOT/$RUN_ID/$label"
+  mkdir -p "$dest"
+  for src in "$OUT" "$STACK"; do
+    if [[ -d "$src" ]]; then
+      local name
+      name="$(basename "$src")"
+      mkdir -p "$dest/$name"
+      cp -al "$src/." "$dest/$name/" 2>/dev/null || cp -a "$src/." "$dest/$name/"
+    fi
+  done
+  if [[ -d "$RUN_META" ]]; then
+    mkdir -p "$dest/run_metadata"
+    cp -a "$RUN_META/." "$dest/run_metadata/"
+  fi
+  [[ ! -s "$LOCK/manifest.json" ]] || cp -a "$LOCK/manifest.json" "$dest/"
+  [[ ! -s "$LOG_FILE" ]] || cp -a "$LOG_FILE" "$dest/"
+  (cd "$dest" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+  sync
+  echo "BACKUP_SNAPSHOT_SAVED $dest"
+}
+
+trap 'backup_snapshot exit || true' EXIT
 
 [[ -s "$LOCK/development.zip" && -s "$LOCK/manifest.json" ]] || {
   echo "Missing locked development archive. Run validation_guard.py prepare first." >&2
@@ -17,9 +46,22 @@ STACK="$LOCK/hard_negative_stack_v1"
   exit 1
 }
 
-mkdir -p "$LOCK"
+mkdir -p "$LOCK" "$RUN_META" "$BACKUP_ROOT/$RUN_ID"
 exec 9>"$LOCK/a100_hard_negative.lock"
 flock -n 9 || { echo "Another A100 experiment is already running." >&2; exit 1; }
+
+{
+  echo "started_utc=$(date -u -Is)"
+  echo "run_id=$RUN_ID"
+  echo "branch=$(git branch --show-current 2>/dev/null || true)"
+  echo "commit=$(git rev-parse HEAD 2>/dev/null || true)"
+  echo "worktree_status:"
+  git status --short 2>/dev/null || true
+  echo "input_hashes:"
+  sha256sum "$LOCK/development.zip" "$LOCK/manifest.json" "$0" gpu_hard_negative_expert.py clean_diverse_stack.py
+  echo "gpu:"
+  nvidia-smi
+} > "$RUN_META/preflight.txt"
 
 # Preflight the locked data, GPU, disk, baseline and optional LLM experts.
 # Only complete experts trained on this exact development archive are included.
@@ -99,6 +141,8 @@ python -u gpu_hard_negative_expert.py \
   --realty-weight 2 \
   --seed 7411
 
+backup_snapshot expert_complete
+
 EXPERT_ARGS=(--expert "$OUT")
 for EXPERT in "${OPTIONAL_EXPERTS[@]}"; do
   echo "Adding verified expert to stack: $EXPERT"
@@ -110,5 +154,6 @@ python -u clean_diverse_stack.py \
   "${EXPERT_ARGS[@]}" \
   --out "$STACK"
 
+backup_snapshot stack_complete
 echo "A100_HARD_NEGATIVE_STACK_READY $STACK"
 echo "Development-only result. Keep private/ closed; do not submit based only on this report."
