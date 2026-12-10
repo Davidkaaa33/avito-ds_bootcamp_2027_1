@@ -22,6 +22,9 @@ MODELS={
     "llama":("unsloth/Meta-Llama-3.1-8B-Instruct-bnb-4bit",5412,4,8),
     "qwen32":("unsloth/Qwen2.5-32B-Instruct-bnb-4bit",5413,2,4),
     "qwen32_extended":("unsloth/Qwen2.5-32B-Instruct-bnb-4bit",8421,4,8),
+    "qwen3_8b":("unsloth/Qwen3-8B-bnb-4bit",6401,4,8),
+    "qwen3_14b":("unsloth/Qwen3-14B-bnb-4bit",6402,2,4),
+    "qwen3_32b":("unsloth/Qwen3-32B-bnb-4bit",6403,1,2),
 }
 PATTERNS=["*.safetensors","*.json","*.model","*.jinja","*.txt","*.tiktoken"]
 def complete(folder,val,test):
@@ -47,6 +50,11 @@ def main():
     _,val,test=load_data(arc,None)
     import torch
     import bitsandbytes
+    if any(name.startswith("qwen3_") for name in a.models):
+        import transformers
+        from packaging.version import Version
+        if Version(transformers.__version__) < Version("4.51.0"):
+            raise SystemExit("Qwen3 requires transformers>=4.51.0; upgrade before running this expert")
     if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():raise SystemExit("BF16 CUDA GPU required")
     print("GPU",torch.cuda.get_device_name(),"bitsandbytes",bitsandbytes.__version__,flush=True)
     total,free=torch.cuda.mem_get_info()[1],torch.cuda.mem_get_info()[0]
@@ -152,6 +160,7 @@ def main():
             for n in ("mistral","llama"):
                 expert=root/n
                 if complete(expert,val,test):cmd+=["--extra-scores",str(expert)]
+        if name.startswith("qwen3_"):cmd+=["--disable-thinking"]
         if (output/"training_state.pt").exists():cmd+=["--resume"]
         print("Starting",name,flush=True)
         subprocess.run(cmd,check=True,env=env)
@@ -168,17 +177,31 @@ def main():
             shutil.rmtree(local)
             print("Evicted only downloaded weights for",name,flush=True)
     if not a.no_stack:
-        # Include previous completed diverse encoders if available; fixed architecture list.
-        paths=[a.root/"diverse"/n for n in ("mdeberta","xlmr")]
-        paths=[d for d in paths if all((d/f).is_file() for f in ("val_scores.jsonl","test_scores.jsonl"))]
-        if "qwen32_extended" in a.models:
-            paths.append(a.root/"hard_negative_v1")
-            for n in ("mistral","llama"):
-                d=root/n
-                if d not in done and complete(d,val,test):paths.append(d)
+        # Rebuild from every completed expert on this exact development split.
+        paths=[]
+        for n in ("mdeberta","xlmr","rubert","bge_m3"):
+            d=a.root/"diverse"/n
+            if all((d/f).is_file() for f in ("val_scores.jsonl","test_scores.jsonl")):
+                paths.append(d)
+        hard=a.root/"hard_negative_v1"
+        if all((hard/f).is_file() for f in ("report.json","val_scores.jsonl","test_scores.jsonl")):
+            paths.append(hard)
+        for n in MODELS:
+            full=root/(n+"_full")
+            original=root/n
+            candidates=[full,original] if n=="qwen32_extended" and (full/"full_scoring_complete.json").is_file() else [original]
+            for d in candidates:
+                if complete(d,val,test) and d not in paths:
+                    paths.append(d)
+        unique=[];seen=set()
+        for d in paths:
+            key=str(d.resolve())
+            if key not in seen:
+                unique.append(d);seen.add(key)
         cmd=[sys.executable,"-u",str(Path(__file__).with_name("clean_diverse_stack.py")),"--root",str(a.root),
-             "--out",str(a.root/("llm_stack_"+"_".join(a.models)+("_full" if a.finish_partial else "")))]
-        for d in paths+done:cmd+=["--expert",str(d)]
+             "--out",str(a.root/"llm_stack_all_experts")]
+        for d in unique:cmd+=["--expert",str(d)]
+        print("STACK_EXPERTS",*[str(d) for d in unique],flush=True)
         subprocess.run(cmd,check=True,env=env)
     print("LLM_EXPERTS_READY; DEVELOPMENT ONLY; audit still closed",flush=True)
 if __name__=="__main__":main()
