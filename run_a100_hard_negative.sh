@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# A100 experiment: expanded exact-span candidates + train-only hard-negative mining.
+# All fitting and calibration use only validation_lock/development.zip.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+LOCK="${1:-/workspace/validation_lock}"
+OUT="$LOCK/hard_negative_v1"
+STACK="$LOCK/hard_negative_stack_v1"
+
+[[ -s "$LOCK/development.zip" && -s "$LOCK/manifest.json" ]] || {
+  echo "Missing locked development archive. Run validation_guard.py prepare first." >&2
+  exit 1
+}
+[[ ! -e "$LOCK/audit_opened.json" && ! -e "$LOCK/frozen" ]] || {
+  echo "Audit is frozen/opened; refusing further candidate selection." >&2
+  exit 1
+}
+
+mkdir -p "$LOCK"
+exec 9>"$LOCK/a100_hard_negative.lock"
+flock -n 9 || { echo "Another A100 experiment is already running." >&2; exit 1; }
+
+python - "$LOCK" <<'PY'
+import shutil, sys
+from pathlib import Path
+import torch
+from clean_text_stack import checked_lock
+
+root = Path(sys.argv[1])
+archive = checked_lock(root)
+if not torch.cuda.is_available():
+    raise SystemExit("CUDA is unavailable.")
+if not torch.cuda.is_bf16_supported():
+    raise SystemExit("This run requires BF16 support.")
+free, total = torch.cuda.mem_get_info()
+print("GPU:", torch.cuda.get_device_name(), flush=True)
+print("Free GPU GiB:", round(free / 2**30, 2), "/", round(total / 2**30, 2), flush=True)
+if free < 0.90 * total:
+    raise SystemExit("GPU is already occupied; refusing to start.")
+disk = shutil.disk_usage(root).free
+print("Free disk GiB:", round(disk / 2**30, 2), flush=True)
+if disk < 8 * 2**30:
+    raise SystemExit("At least 8 GiB free disk space is required.")
+sources = ("roberta_run", "roberta_v2", "qwen_v1", "qwen7b_v1", "choice_v1")
+for name in sources:
+    for split in ("val", "test"):
+        path = root / "baseline" / name / f"{split}_scores.jsonl"
+        if not path.is_file() or path.stat().st_size == 0:
+            raise SystemExit(f"Missing clean baseline scores: {path}")
+print("LOCKED_ARCHIVE_OK", archive, flush=True)
+print("CLEAN_BASELINE_SCORES_OK", flush=True)
+PY
+
+export HF_HUB_DISABLE_XET=1
+export HF_HUB_DISABLE_PROGRESS_BARS=1
+export TOKENIZERS_PARALLELISM=false
+
+python -u gpu_hard_negative_expert.py \
+  --root "$LOCK" \
+  --out "$OUT" \
+  --model ai-forever/ruRoberta-large \
+  --max-len 384 \
+  --batch 32 \
+  --eval-batch 48 \
+  --warm-steps 1800 \
+  --hard-steps 1000 \
+  --services-weight 4 \
+  --realty-weight 2 \
+  --seed 7411
+
+python -u clean_diverse_stack.py \
+  --root "$LOCK" \
+  --expert "$OUT" \
+  --out "$STACK"
+
+echo "A100_HARD_NEGATIVE_STACK_READY $STACK"
+echo "Development-only result. Keep private/ closed; do not submit based only on this report."
