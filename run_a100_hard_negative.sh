@@ -21,9 +21,11 @@ mkdir -p "$LOCK"
 exec 9>"$LOCK/a100_hard_negative.lock"
 flock -n 9 || { echo "Another A100 experiment is already running." >&2; exit 1; }
 
-# Preflight the locked data, GPU, disk, baseline and any already-trained LLM experts.
+# Preflight the locked data, GPU, disk, baseline and optional LLM experts.
 # Only complete experts trained on this exact development archive are included.
-mapfile -t OPTIONAL_EXPERTS < <(python - "$LOCK" <<'PY'
+OPTIONAL_FILE=$(mktemp "$LOCK/a100_optional_experts.XXXXXX")
+trap 'rm -f "$OPTIONAL_FILE"' EXIT
+python - "$LOCK" > "$OPTIONAL_FILE" <<'PY'
 import json, shutil, sys
 from pathlib import Path
 import torch
@@ -76,7 +78,9 @@ for name in ("mistral", "llama"):
     except Exception as exc:
         print("Skipping unverified optional expert:", expert, "-", str(exc), file=sys.stderr, flush=True)
 PY
-)
+mapfile -t OPTIONAL_EXPERTS < "$OPTIONAL_FILE"
+rm -f "$OPTIONAL_FILE"
+trap - EXIT
 
 export HF_HUB_DISABLE_XET=1
 export HF_HUB_DISABLE_PROGRESS_BARS=1
