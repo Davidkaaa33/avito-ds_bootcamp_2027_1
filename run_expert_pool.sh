@@ -28,10 +28,6 @@ checked_lock(root)
 print("LOCK_READY", root / "development.zip", flush=True)
 PY
 
-# Reuse complete baseline stages; train only missing ones.
-echo "===== STAGE 0: FROZEN BASE EXPERTS ====="
-bash run_clean_baseline.sh "$ROOT"
-
 # GPU preflight and memory-based model roster.
 read -r VRAM_GB GPU_NAME < <(python - <<'PY'
 import torch
@@ -47,6 +43,10 @@ echo "GPU: $GPU_NAME | VRAM: ${VRAM_GB} GiB"
 export HF_HUB_DISABLE_XET=1
 export HF_HUB_DISABLE_PROGRESS_BARS=1
 export TOKENIZERS_PARALLELISM=false
+
+# Reuse complete baseline stages; train only missing ones.
+echo "===== STAGE 0: FROZEN BASE EXPERTS ====="
+bash run_clean_baseline.sh "$ROOT"
 
 echo "===== STAGE 1: DIVERSE ENCODERS ====="
 bash run_diverse_experts.sh "$ROOT"
