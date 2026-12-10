@@ -59,7 +59,7 @@ The runner:
 5. Selects QLoRA models based on detected VRAM, or uses EXPERT_LLM_MODELS if supplied.
 6. Rebuilds llm_stack_all_experts from all completed experts on the same development archive.
 
-Optional controls:
+Optional controls (set EXPERT_RESUME_PARTIAL=1 on a later run to continue an interrupted QLoRA schedule from its saved optimizer checkpoint):
 
 ~~~bash
 EXPERT_LLM_MODELS="qwen3_8b qwen3_14b" EXPERT_TRAIN_MINUTES=30 \
