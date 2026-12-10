@@ -132,7 +132,7 @@ def main():
     pack={"experts":[str(x) for x in paths],"ensemble":fitted,"text":text,"provenance":report["provenance"]}
     tmp=a.out/"stack.joblib.tmp"
     joblib.dump(pack,tmp,compress=3)
-    with tmp.open("rb") as f:os.fsync(f.fileno())
+    with tmp.open("rb+") as f:os.fsync(f.fileno())
     tmp.replace(a.out/"stack.joblib")
     files=("report.json","oof_baseline.csv","oof_candidate.csv","answer_masked.csv","baseline_masked.csv","stack.joblib")
     artifact_manifest={"provenance":report["provenance"],
