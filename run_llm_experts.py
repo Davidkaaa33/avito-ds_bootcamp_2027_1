@@ -189,10 +189,18 @@ def main():
         for n in MODELS:
             full=root/(n+"_full")
             original=root/n
-            candidates=[full,original] if n=="qwen32_extended" and (full/"full_scoring_complete.json").is_file() else [original]
+            use_full=(n=="qwen32_extended" and (full/"full_scoring_complete.json").is_file()
+                      and complete(full,val,test))
+            candidates=[full] if use_full else [original]
             for d in candidates:
-                if complete(d,val,test) and d not in paths:
-                    paths.append(d)
+                if complete(d,val,test):
+                    recipe_path=d/"recipe.json"
+                    if recipe_path.is_file():
+                        recipe=json.loads(recipe_path.read_text())
+                        if recipe.get("archive") not in (None,sha(arc)):
+                            raise ValueError(f"Expert archive mismatch: {d}")
+                    if d not in paths:
+                        paths.append(d)
         unique=[];seen=set()
         for d in paths:
             key=str(d.resolve())
