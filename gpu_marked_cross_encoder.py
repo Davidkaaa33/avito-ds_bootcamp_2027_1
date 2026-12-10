@@ -48,7 +48,7 @@ def prepare(rows,tok,gen,a,train=False):
                 remaining=a.max_len-special-len(query)-len(prefix)-len(mid)
             else:
                 query=None
-                prefix=tok.encode(f"{r['vertical']}. Предлагаемая цена: {s}.\\nДиалог:\\n",add_special_tokens=False)
+                prefix=tok.encode(f"{r['vertical']}. Предлагаемая цена: {s}.\nДиалог:\n",add_special_tokens=False)
                 special=tok.num_special_tokens_to_add(pair=False)
                 remaining=a.max_len-special-len(prefix)-len(mid)
             if remaining<8:continue
