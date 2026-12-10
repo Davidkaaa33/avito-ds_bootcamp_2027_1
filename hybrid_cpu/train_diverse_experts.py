@@ -11,6 +11,7 @@ from sklearn.model_selection import StratifiedKFold
 
 from features_v2 import read
 from finish_stack import load, top, evaluate, fit_thresholds, apply, metrics
+from verify_answer import verify
 
 
 def train_experts(base: Path, out: Path, threads: int):
@@ -153,12 +154,13 @@ def evaluate_blends(archive: Path, base: Path, out: Path):
         writer.writerow(["chat_id", "target_price"])
         writer.writerows((row["chat_id"], value) for row, value in zip(test, final))
 
+    verified, prices = verify(answer, test)
     (out / "report.json").write_text(json.dumps(reports, ensure_ascii=False, indent=2))
     (out / "best.json").write_text(json.dumps(best, ensure_ascii=False, indent=2))
-    assert len(final) == len(test)
-    assert len({row["chat_id"] for row in test}) == len(test)
+    assert verified == len(test)
     print("BEST", json.dumps(best, ensure_ascii=False), flush=True)
-    print("ANSWER", answer, "ROWS", len(final), flush=True)
+    print("VERIFIED", verified, "predictions;", prices, "prices", flush=True)
+    print("ANSWER", answer, flush=True)
 
 
 def main():
