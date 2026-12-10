@@ -4,6 +4,7 @@ are scored without labels. Never reads the private audit directory.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import joblib
 import numpy as np
@@ -103,8 +104,12 @@ def main():
         p0,p1,r=compare(new,old,v,t,g,fresh,folds)
         if seed==812:
             r["paired_bootstrap"]=bootstrap(v,t,p0,p1,g)
-            save_predictions(a.out/"oof_baseline.csv",val,p0)
-            save_predictions(a.out/"oof_candidate.csv",val,p1)
+            p=a.out/"oof_baseline.csv.tmp"
+            save_predictions(p,val,p0)
+            p.replace(a.out/"oof_baseline.csv")
+            p=a.out/"oof_candidate.csv.tmp"
+            save_predictions(p,val,p1)
+            p.replace(a.out/"oof_candidate.csv")
         report[str(seed)]=r
         print(seed,r["baseline"]["macro_f1"],r["candidate"]["macro_f1"],r["delta"],flush=True)
     transfer=[(np.flatnonzero(~m & ~np.isin(g,g[m])),np.flatnonzero(m)) for m in (fresh,~fresh)]
@@ -116,11 +121,24 @@ def main():
     fitted=train_stack(new,t,g,idx)
     masked=features(test,ts,text)
     pred=predict(fitted,masked,len(test),np.arange(len(test)))
-    save_predictions(a.out/"answer_masked.csv",test,pred)
+    p=a.out/"answer_masked.csv.tmp"
+    save_predictions(p,test,pred)
+    p.replace(a.out/"answer_masked.csv")
     baseline=train_stack(old,t,g,idx)
     masked_old=old_candidates(test,ts[:5],text)
-    save_predictions(a.out/"baseline_masked.csv",test,predict(baseline,masked_old,len(test),np.arange(len(test))))
-    joblib.dump({"experts":[str(x) for x in paths],"ensemble":fitted,"text":text,"provenance":report["provenance"]},a.out/"stack.joblib",compress=3)
+    p=a.out/"baseline_masked.csv.tmp"
+    save_predictions(p,test,predict(baseline,masked_old,len(test),np.arange(len(test))))
+    p.replace(a.out/"baseline_masked.csv")
+    pack={"experts":[str(x) for x in paths],"ensemble":fitted,"text":text,"provenance":report["provenance"]}
+    tmp=a.out/"stack.joblib.tmp"
+    joblib.dump(pack,tmp,compress=3)
+    with tmp.open("rb") as f:os.fsync(f.fileno())
+    tmp.replace(a.out/"stack.joblib")
+    files=("report.json","oof_baseline.csv","oof_candidate.csv","answer_masked.csv","baseline_masked.csv","stack.joblib")
+    artifact_manifest={"provenance":report["provenance"],
+                       "files":{name:sha(a.out/name) for name in files if (a.out/name).is_file()}}
+    write_json(a.out/"artifact_manifest.json",artifact_manifest)
+    print("ARTIFACT_MANIFEST_SAVED",a.out/"artifact_manifest.json",flush=True)
     print("DEVELOPMENT_RESULT",json.dumps({k:x for k,x in report.items() if k!="provenance"},indent=2),flush=True)
     print("Do not open audit or submit based only on development.",flush=True)
 if __name__=="__main__":
