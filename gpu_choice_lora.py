@@ -24,6 +24,7 @@ SYSTEM = """Выбери максимальную цену, которую ст�
 def prepare(rows,tok,gen,args,training=False,base=None):
     out=[]; covered=0; positives=0; skipped=0
     for i,r in enumerate(rows):
+        if getattr(args,"specialist",False) and r["vertical"] not in ("Services","Realty"):continue
         spans,loc=candidates(r,gen)
         gold=r.get("target","NONE")
         positives+=gold!="NONE"
@@ -173,15 +174,21 @@ def main():
     p.add_argument("--score-orders",type=int,choices=(1,2),default=1)
     p.add_argument("--extended-candidates",action="store_true")
     p.add_argument("--extra-scores",type=Path,action="append",default=[])
+    p.add_argument("--init-adapter",type=Path,help="Warm-start a NEW training schedule from a saved adapter")
+    p.add_argument("--specialist",action="store_true",help="Train and score only Services and Realty; preserve row IDs")
+    p.add_argument("--presence-loss",type=float,default=0.)
     a=p.parse_args()
     if not torch.cuda.is_available(): raise SystemExit("CUDA required")
     if not 1<=a.candidates<len(LETTERS) or min(a.batch,a.eval_batch,a.epochs,a.max_steps,a.token_budget)<1:
         p.error("invalid batch, epoch or candidate limits")
-    if a.save_every<1 or (a.resume and a.checkpoint): p.error("invalid checkpoint options")
+    if a.save_every<1 or (a.resume and a.checkpoint) or (a.init_adapter and a.checkpoint) or not 0<=a.presence_loss<=1: p.error("invalid checkpoint or loss options")
     a.out.mkdir(parents=True,exist_ok=True)
     random.seed(a.seed);np.random.seed(a.seed);torch.manual_seed(a.seed)
     torch.set_float32_matmul_precision("high")
     train,val,test=load_data(a.archive,None)
+    if a.specialist:
+        from validation_guard import group
+        if {group(r) for r in train}&{group(r) for r in val+test}:raise ValueError("Train/eval group overlap")
     paths=(a.first,a.second,a.qwen,a.qwen7)
     vs=[read_scores(x/"val_scores.jsonl",val) for x in paths]
     ts=[read_scores(x/"test_scores.jsonl",test) for x in paths]
@@ -225,6 +232,12 @@ def main():
         if set(state)!={k for k,x in model.named_parameters() if x.requires_grad}: raise ValueError("checkpoint keys mismatch")
         model.load_state_dict(state,strict=False)
     else:
+        if a.init_adapter and not a.resume:
+            state=torch.load(a.init_adapter,map_location="cpu",weights_only=True)
+            if set(state)!={k for k,x in model.named_parameters() if x.requires_grad}:raise ValueError("Initial adapter keys mismatch")
+            model.load_state_dict(state,strict=False)
+            del state
+            print("WARM_START_ADAPTER",a.init_adapter,flush=True)
         print("Preparing train",flush=True)
         tr=prepare(train,tok,gen,a,training=True)
         rng=random.Random(a.seed)
@@ -240,6 +253,9 @@ def main():
         if a.portable_prompt: config["portable_prompt"]=True
         if a.realty_weight!=1.: config["realty_weight"]=a.realty_weight
         if a.extended_candidates:config["extended_candidates"]=True
+        if a.specialist:config["specialist"]=True
+        if a.presence_loss:config["presence_loss"]=a.presence_loss
+        if a.init_adapter:config["init_adapter"]={"path":str(a.init_adapter),"sha256":hashlib.sha256(a.init_adapter.read_bytes()).hexdigest()}
         if a.extra_scores:config["extra_scores"]={str(p):{split:hashlib.sha256((p/(split+"_scores.jsonl")).read_bytes()).hexdigest() for split in ("val","test")} for p in a.extra_scores}
         def save_training():
             adapter={k:x.detach().cpu() for k,x in model.named_parameters() if x.requires_grad}
@@ -269,7 +285,14 @@ def main():
                 opt.zero_grad(set_to_none=True)
                 with torch.autocast("cuda",dtype=torch.bfloat16):
                     z=model(ids,mask).masked_fill(~valid,-1e9)
-                    loss=(F.cross_entropy(z,target,reduction="none")*w).sum()/w.sum()
+                    per=F.cross_entropy(z,target,reduction="none")
+                    if a.presence_loss:
+                        none=torch.tensor([x[2].index("NONE") for x in b],device=z.device)
+                        price_logits=z.scatter(1,none[:,None],-1e9)
+                        presence=torch.logsumexp(price_logits,dim=1)-z.gather(1,none[:,None]).squeeze(1)
+                        binary=F.binary_cross_entropy_with_logits(presence,(target!=none).float(),reduction="none")
+                        per=per+a.presence_loss*binary
+                    loss=(per*w).sum()/w.sum()
                 if not torch.isfinite(loss): raise RuntimeError("nonfinite loss")
                 loss.backward();grad=nn.utils.clip_grad_norm_(params,1.)
                 if not torch.isfinite(grad):raise RuntimeError("nonfinite gradient")
