@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Train two diverse candidate experts sequentially; no audit labels accessed.
+# Train four architecturally diverse candidate experts sequentially; no audit labels accessed.
 set -euo pipefail
 cd "$(dirname "$0")"
 LOCK="/workspace/validation_lock"
@@ -29,8 +29,10 @@ run_expert() {
         python -u gpu_marked_cross_encoder.py --archive "$A" --out "$dir" "$@"
     fi
 }
-python -m pip install --no-cache-dir protobuf
-run_expert "$LOCK/diverse/mdeberta" --model microsoft/mdeberta-v3-base --max-len 384 --batch 24 --eval-batch 32 --epochs 2 --max-steps 2500 --train-minutes 20 --seed 4301 --services-weight 4 --realty-weight 2
-run_expert "$LOCK/diverse/xlmr" --model FacebookAI/xlm-roberta-large --max-len 384 --batch 24 --eval-batch 32 --epochs 2 --max-steps 2500 --train-minutes 20 --seed 4302 --services-weight 3 --realty-weight 2
-python -u clean_diverse_stack.py --root "$LOCK" --expert "$LOCK/diverse/mdeberta" --expert "$LOCK/diverse/xlmr" --out "$LOCK/diverse_stack_v1"
+python -m pip install --no-cache-dir protobuf sentencepiece
+run_expert "$LOCK/diverse/mdeberta" --model microsoft/mdeberta-v3-base --max-len 384 --batch 16 --eval-batch 24 --epochs 2 --max-steps 2500 --train-minutes 20 --seed 4301 --services-weight 4 --realty-weight 2
+run_expert "$LOCK/diverse/xlmr" --model FacebookAI/xlm-roberta-large --max-len 384 --batch 16 --eval-batch 24 --epochs 2 --max-steps 2500 --train-minutes 20 --seed 4302 --services-weight 3 --realty-weight 2
+run_expert "$LOCK/diverse/rubert" --model DeepPavlov/rubert-base-cased --max-len 384 --batch 24 --eval-batch 32 --epochs 2 --max-steps 2500 --train-minutes 20 --seed 4303 --services-weight 4 --realty-weight 2
+run_expert "$LOCK/diverse/bge_m3" --model BAAI/bge-reranker-v2-m3 --pair-mode --max-len 384 --batch 8 --eval-batch 12 --epochs 2 --max-steps 2500 --train-minutes 20 --seed 4304 --services-weight 4 --realty-weight 2
+python -u clean_diverse_stack.py --root "$LOCK" --expert "$LOCK/diverse/mdeberta" --expert "$LOCK/diverse/xlmr" --expert "$LOCK/diverse/rubert" --expert "$LOCK/diverse/bge_m3" --out "$LOCK/diverse_stack_v2"
 echo "DIVERSE_STACK_READY"
