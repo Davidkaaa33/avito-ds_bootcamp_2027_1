@@ -43,7 +43,7 @@ def prepare(rows,tok,gen,a,train=False):
                     f"Категория: {r['vertical']}. Кандидат цены: {s}. "
                     "Определи по диалогу, предложил ли покупатель эту цену или прямо назвал ее приемлемой в текущей сделке.",
                     add_special_tokens=False)
-                prefix=tok.encode("Диалог:\\n",add_special_tokens=False)
+                prefix=tok.encode("Диалог:\n",add_special_tokens=False)
                 special=tok.num_special_tokens_to_add(pair=True)
                 remaining=a.max_len-special-len(query)-len(prefix)-len(mid)
             else:
