@@ -60,6 +60,7 @@ python -u "$SCRIPT_DIR/gpu_marked_cross_encoder.py" \
   --epochs 2 \
   --max-steps 2500 \
   --train-minutes 45 \
+  --checkpoint-every 250 \
   --services-weight 4 \
   --realty-weight 2 \
   --seed 3407 2>&1 | tee "$OUT/train.log"
