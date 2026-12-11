@@ -91,7 +91,9 @@ def top(ds):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--archive",required=True,type=Path)
+    source=p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--archive",type=Path)
+    source.add_argument("--data-dir",type=Path)
     p.add_argument("--out",required=True,type=Path)
     p.add_argument("--model",default="ai-forever/ruRoberta-large")
     p.add_argument("--max-len",type=int,default=384)
@@ -109,7 +111,7 @@ def main():
     a.out.mkdir(parents=True,exist_ok=True)
     random.seed(a.seed);np.random.seed(a.seed);torch.manual_seed(a.seed)
     torch.set_float32_matmul_precision("high")
-    train,val,test=load_data(a.archive,None)
+    train,val,test=load_data(a.archive,a.data_dir)
     tok=AutoTokenizer.from_pretrained(a.model,use_fast=True)
     # DeBERTa uses CLS/SEP rather than BOS/EOS. Preserve its native IDs.
     if tok.bos_token_id is None: tok.bos_token=tok.cls_token
