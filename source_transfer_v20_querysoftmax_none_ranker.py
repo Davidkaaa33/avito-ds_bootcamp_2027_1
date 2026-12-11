@@ -46,11 +46,10 @@ class CatBoostRawScore:
         self.model = model
 
     def decision_function(self, x):
+        # CatBoostRanker.predict returns raw ranking scores by default.
+        # Its API in the pinned CatBoost build does not accept prediction_type.
         return np.asarray(
-            self.model.predict(
-                np.asarray(x, dtype=np.float32),
-                prediction_type="RawFormulaVal",
-            ),
+            self.model.predict(np.asarray(x, dtype=np.float32)),
             dtype=np.float64,
         ).reshape(-1)
 
