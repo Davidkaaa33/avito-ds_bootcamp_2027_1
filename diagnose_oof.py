@@ -17,7 +17,7 @@ import hashlib
 import io
 import json
 import zipfile
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path, PurePosixPath
 
 VERTICALS = ("Goods", "Realty", "Services", "Transport")
@@ -184,7 +184,7 @@ def write_cases(path, cases, limit):
         item["vertical"],
         item["row_index"],
     ))
-    with Path(path).open("x", encoding="utf-8", newline="") as stream:
+    with Path(path).open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(cases[:limit])
