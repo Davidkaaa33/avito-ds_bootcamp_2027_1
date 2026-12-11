@@ -97,7 +97,6 @@ def train_stage(model,tok,jobs,a,steps,lr,seed,stage,checkpoint_path):
         print("STARTING",stage,"from step 0 /",total,flush=True)
     model.train()
     step=start
-    step=start
     for batch_index,b in enumerate(batches(jobs,a.batch,random.Random(seed)),1):
         if batch_index>total:break
         if batch_index<=start:continue
