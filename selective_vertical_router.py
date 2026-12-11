@@ -128,18 +128,23 @@ def changed_counts(rows, old, new):
         before, after = old[key], new[key]
         if before == after:
             continue
-        if before == after:
-            transition = "unchanged"
-        elif before == row.get("target", NONE) and after != row.get("target", NONE):
+        if "target" not in row:
+            if before == NONE:
+                transition = "NONE_to_price"
+            elif after == NONE:
+                transition = "price_to_NONE"
+            else:
+                transition = "price_to_different_price"
+        elif before == row["target"] and after != row["target"]:
             transition = "regression"
-        elif before != row.get("target", NONE) and after == row.get("target", NONE):
+        elif before != row["target"] and after == row["target"]:
             transition = "fixed"
         elif before == NONE:
             transition = "NONE_to_price"
         elif after == NONE:
             transition = "price_to_NONE"
         else:
-            transition = "price_to_different_price"
+            transition = "wrong_to_different_wrong"
         overall[transition] += 1
         by_vertical[row["vertical"]][transition] += 1
     return {
