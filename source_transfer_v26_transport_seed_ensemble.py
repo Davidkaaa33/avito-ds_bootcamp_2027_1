@@ -311,7 +311,7 @@ def main():
     parser.add_argument("--expert", type=Path, default=None)
     parser.add_argument(
         "--out", type=Path,
-        default=Path("results/v25_positive_f1_calibration"),
+        default=Path("results/v26_transport_seed_ensemble"),
     )
     parser.add_argument("--folds", type=int, default=5)
     parser.add_argument("--inner-folds", type=int, default=3)
@@ -790,7 +790,7 @@ def main():
         encoding="utf-8",
     )
 
-    print("\nNESTED_OUTER_OOF_V21_POSITIVE_F1_CALIBRATED", f"{nested_candidate_metrics['macro_f1']:.9f}")
+    print("\nNESTED_OUTER_OOF_V21_CONTROL_POSITIVE_F1_CALIBRATED", f"{nested_candidate_metrics['macro_f1']:.9f}")
     print(
         "NESTED_OUTER_OOF_TRANSPORT_3SEED_SPECIALIST_F1",
         f"{nested_specialist_transport_metrics['F1']:.9f}",
