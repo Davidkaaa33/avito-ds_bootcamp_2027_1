@@ -188,11 +188,10 @@ def train_candidate_stack(
         random_strength=0.5,
         bootstrap_type="Bernoulli",
         subsample=0.85,
-        rsm=0.9,
         border_count=128,
         random_seed=2027,
         thread_count=threads,
-        task_type="CPU",
+        task_type="GPU",
         allow_writing_files=False,
         verbose=False,
     )
