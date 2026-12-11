@@ -401,8 +401,14 @@ def main():
             print("REUSING_WARM_WEIGHTS", warm_path, flush=True)
             if resume_path.is_file():
                 stale = torch.load(resume_path, map_location="cpu", weights_only=False)
-                if stale.get("stage") == "warm" and stale.get("step") == stale.get("total"):
-                    resume_path.unlink()
+                if stale.get("stage") == "warm":
+                    stale_path = args.out / "training_resume.warm-stale.pt"
+                    if stale_path.exists():
+                        stale_path = args.out / f"training_resume.warm-stale-{sha(resume_path)[:12]}.pt"
+                    if stale_path.exists():
+                        raise FileExistsError(f"Refusing to overwrite stale checkpoint backup: {stale_path}")
+                    resume_path.replace(stale_path)
+                    print("ARCHIVED_STALE_WARM_CHECKPOINT", stale_path, flush=True)
         else:
             print("PHASE_1_SUPERVISED_PLUS_COUNTERFACTUAL", flush=True)
             train_stage(
