@@ -92,11 +92,11 @@ def write_predictions(path, rows, predictions):
 
 
 
-def crossfit_stack_scores(data, truth, groups, indices, n_total, folds, seed, label):
+def crossfit_stack_scores(data, truth, verticals, groups, indices, n_total, folds, seed, label):
     """Generate group-disjoint OOF candidate spans and margins for a subset."""
     indices = np.asarray(indices, dtype=int)
     strata = np.asarray(
-        [f"{verticals_global[i]}/{truth[i] != 'NONE'}" for i in indices]
+        [f"{verticals[i]}/{truth[i] != 'NONE'}" for i in indices]
     )
     splitter = StratifiedGroupKFold(
         n_splits=folds, shuffle=True, random_state=seed
@@ -188,8 +188,6 @@ def main():
     candidate_data = features(val, score_sets, text_model)
 
     verticals = np.asarray([row["vertical"] for row in val])
-    global verticals_global
-    verticals_global = verticals
     truth = np.asarray([row["target"] for row in val], dtype=object)
     groups = np.asarray([group(row) for row in val])
     train_origin = np.asarray(["__train_" in str(row["chat_id"]) for row in val])
@@ -249,11 +247,11 @@ def main():
 
         # Inner OOF scores are generated using models trained only on outer_train.
         inner_base_span, inner_base_conf = crossfit_stack_scores(
-            baseline_data, truth, groups, outer_train, len(val),
+            baseline_data, truth, verticals, groups, outer_train, len(val),
             args.inner_folds, 161803 + outer_no, f"OUTER{outer_no}_INNER_BASE",
         )
         inner_candidate_span, inner_candidate_conf = crossfit_stack_scores(
-            candidate_data, truth, groups, outer_train, len(val),
+            candidate_data, truth, verticals, groups, outer_train, len(val),
             args.inner_folds, 314159 + outer_no, f"OUTER{outer_no}_INNER_CAND",
         )
 
