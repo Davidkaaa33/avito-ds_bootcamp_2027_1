@@ -256,7 +256,11 @@ def fit_positive_f1_thresholds(verticals, truth, candidate, confidence):
             2.0 * cumulative_tp[last_in_group]
             / (selected_positive + target_count)
         )
-        thresholds[vertical] = float(scores[last_in_group[int(np.argmax(f1))]])
+        best_index = int(np.argmax(f1))
+        if f1[best_index] <= 0.0:
+            thresholds[vertical] = float("inf")
+        else:
+            thresholds[vertical] = float(scores[last_in_group[best_index]])
 
     return thresholds
 
@@ -283,6 +287,15 @@ def validate_positive_f1_thresholds():
     )["Transport"]
     if not np.isinf(no_candidates):
         raise AssertionError("No-positive-candidate threshold must be +inf")
+
+    all_wrong = fit_positive_f1_thresholds(
+        verticals,
+        truth,
+        np.asarray(["NONE", "999", "998", "997"], dtype=object),
+        confidence,
+    )["Transport"]
+    if not np.isinf(all_wrong):
+        raise AssertionError("Zero-positive-F1 threshold must be +inf")
 
 
 
