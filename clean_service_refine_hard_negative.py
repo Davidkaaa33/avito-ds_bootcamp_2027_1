@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import numpy as np
 import joblib
+import sklearn
 from sklearn.model_selection import StratifiedGroupKFold
 from threadpoolctl import threadpool_limits
 import train_service_offer as offer
@@ -73,6 +74,12 @@ def main():
     if not (src/"stack.joblib").is_file() or not (src/"answer_masked.csv").is_file():
         raise SystemExit(f"Incomplete base stack: {src}")
     out.mkdir(parents=True,exist_ok=True)
+    if sklearn.__version__ != "1.8.0":
+        raise SystemExit(
+            "The saved hard-negative stack was serialized with scikit-learn 1.8.0, "
+            f"but this environment has {sklearn.__version__}. Run: "
+            "python -m pip install --no-cache-dir scikit-learn==1.8.0"
+        )
     pack=joblib.load(src/"stack.joblib")
     prov=pack["provenance"]
     if prov["development"]!=sha(archive):raise ValueError("Archive mismatch")
