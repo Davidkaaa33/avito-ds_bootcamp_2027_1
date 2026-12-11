@@ -57,6 +57,8 @@ def add_none_candidates(data, rows, n_sources):
     """Add one explicit NONE option to every dialogue's candidate group."""
     ids, spans, x = data
     feature_count = 4 * n_sources + 29
+    if x.size == 0:
+        x = np.empty((0, feature_count), dtype=np.float32)
     if x.ndim != 2 or x.shape[1] != feature_count:
         raise ValueError(
             f"Unexpected diverse feature shape {x.shape}; expected (*, {feature_count})"
