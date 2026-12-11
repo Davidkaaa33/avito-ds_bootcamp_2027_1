@@ -700,7 +700,8 @@ def main():
             "catboost_iterations": args.catboost_iterations,
             "catboost_depth": args.catboost_depth,
             "catboost_threads": args.threads,
-            "candidate_sample_weight": "equal total weight per dialogue",
+            "candidate_group_weight": "unit weight per dialogue query (CatBoost default)",
+            "candidate_selection": "top extracted span must outrank explicit NONE option; threshold uses top-vs-NONE margin",
             "description": (
                 "Fully nested grouped evaluation: each outer holdout is excluded "
                 "from inner model fitting, threshold fitting, and routing selection. "
@@ -714,7 +715,7 @@ def main():
             "final_policy": final_policy,
             "final_policy_source": final_policy_source,
             "final_baseline_logit_thresholds": baseline_thresholds,
-            "final_candidate_logit_thresholds": candidate_thresholds,
+            "final_candidate_margin_thresholds": candidate_thresholds,
         },
         "nested_outer_oof": {
             "baseline_fixed": nested_base_fixed_metrics,
