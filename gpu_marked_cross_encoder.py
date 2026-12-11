@@ -105,6 +105,7 @@ def main():
     p.add_argument("--services-weight",type=float,default=4.)
     p.add_argument("--realty-weight",type=float,default=2.)
     p.add_argument("--seed",type=int,default=3407)
+    p.add_argument("--checkpoint-every",type=int,default=250)
     a=p.parse_args()
     if not torch.cuda.is_available():raise SystemExit("CUDA required")
     if a.max_len>512 or a.max_len%8 or a.max_len<64: p.error("invalid max-len")
@@ -125,6 +126,19 @@ def main():
     total=min(a.max_steps,a.epochs*math.ceil(len(tr)/a.batch))
     sch=get_linear_schedule_with_warmup(opt,max(1,total//20),total)
     step=0;start=time.monotonic();rng=random.Random(a.seed);losses=[]
+
+    def save_checkpoint(tag):
+        state={k:x.detach().cpu().bfloat16() if x.is_floating_point() else x.detach().cpu()
+               for k,x in model.state_dict().items()}
+        tmp=a.out/"ranker.tmp"
+        torch.save(state,tmp)
+        tmp.replace(a.out/"ranker.pt")
+        meta={"step":step,"epoch":ep+1,"elapsed_seconds":time.monotonic()-start,
+              "model":a.model,"seed":a.seed,"max_len":a.max_len,"tag":tag}
+        meta_tmp=a.out/"checkpoint.json.tmp"
+        meta_tmp.write_text(json.dumps(meta,indent=2),encoding="utf-8")
+        meta_tmp.replace(a.out/"checkpoint.json")
+        print(f"CHECKPOINT_SAVED tag={tag} step={step}",flush=True)
     for ep in range(a.epochs):
         model.train()
         for b in batches(tr,a.batch,rng):
@@ -135,11 +149,10 @@ def main():
             if not torch.isfinite(loss):raise RuntimeError("nonfinite loss")
             loss.backward();nn.utils.clip_grad_norm_(model.parameters(),1.)
             opt.step();sch.step();step+=1;losses.append(float(loss.detach()))
+            if a.checkpoint_every>0 and step%a.checkpoint_every==0:save_checkpoint("periodic")
             if step==1 or step%100==0:print(f"step {step}/{total} loss={np.mean(losses[-100:]):.4f} elapsed={(time.monotonic()-start)/60:.1f}min",flush=True)
             if step>=total or time.monotonic()-start>=60*a.train_minutes:break
-        state={k:x.detach().cpu().bfloat16() if x.is_floating_point() else x.detach().cpu() for k,x in model.state_dict().items()}
-        tmp=a.out/"ranker.tmp";torch.save(state,tmp);tmp.replace(a.out/"ranker.pt");del state
-        print("Saved epoch checkpoint",ep+1,flush=True)
+        save_checkpoint("epoch")
         if step>=total or time.monotonic()-start>=60*a.train_minutes:break
     del opt,sch
     raw=score(model,vs,len(val),tok,a);write_scores(a.out/"val_scores.jsonl",val,raw)
