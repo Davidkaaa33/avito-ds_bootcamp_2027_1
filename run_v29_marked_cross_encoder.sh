@@ -1,23 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-  echo "Usage: bash run_v29_marked_cross_encoder.sh /path/to/Данные_для_кандидатов.zip [output_dir]" >&2
-  exit 2
-fi
-
-ARCHIVE="$(realpath "$1")"
+DATA_SOURCE="${1:-/workspace/data/Данные_для_кандидатов}"
 OUT="${2:-/workspace/experiments/v29_marked_cross_encoder}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-[[ -s "$ARCHIVE" ]] || { echo "Archive not found or empty: $ARCHIVE" >&2; exit 2; }
-[[ ! -e "$OUT/ranker.pt" && ! -e "$OUT/val_scores.jsonl" ]] || {
-  echo "Output already contains a trained artifact; choose a fresh output directory: $OUT" >&2
+if [[ -d "$DATA_SOURCE" ]]; then
+  DATA_ARGS=(--data-dir "$DATA_SOURCE")
+elif [[ -s "$DATA_SOURCE" && "$DATA_SOURCE" == *.zip ]]; then
+  DATA_ARGS=(--archive "$DATA_SOURCE")
+else
+  echo "Data source must be a directory with train.csv/val.csv/test.csv or a ZIP: $DATA_SOURCE" >&2
   exit 2
-}
+fi
+
+if [[ -d "$DATA_SOURCE" ]]; then
+  for split in train val test; do
+    [[ -s "$DATA_SOURCE/$split.csv" ]] || {
+      echo "Missing or empty $DATA_SOURCE/$split.csv" >&2
+      exit 2
+    }
+  done
+fi
+
+if [[ -e "$OUT/ranker.pt" || -e "$OUT/val_scores.jsonl" || -e "$OUT/report.json" ]]; then
+  echo "Output already contains V29 artifacts; choose a fresh output directory: $OUT" >&2
+  exit 2
+fi
 
 source /venv/main/bin/activate
-
 export HF_HOME="${HF_HOME:-/workspace/hf_cache}"
 export HF_HUB_DISABLE_XET=1
 export TOKENIZERS_PARALLELISM=false
@@ -40,7 +51,7 @@ if free < 0.90 * total:
 PY
 
 python -u "$SCRIPT_DIR/gpu_marked_cross_encoder.py" \
-  --archive "$ARCHIVE" \
+  "${DATA_ARGS[@]}" \
   --out "$OUT" \
   --model ai-forever/ruRoberta-large \
   --max-len 384 \
@@ -57,8 +68,10 @@ test -s "$OUT/ranker.pt"
 test -s "$OUT/val_scores.jsonl"
 test -s "$OUT/test_scores.jsonl"
 test -s "$OUT/report.json"
+test -s "$OUT/answer_cross.csv"
 
 echo "V29_MARKED_CROSS_ENCODER_COMPLETE"
 echo "Report: $OUT/report.json"
 echo "Validation scores: $OUT/val_scores.jsonl"
 echo "Test scores: $OUT/test_scores.jsonl"
+echo "Candidate answer: $OUT/answer_cross.csv"
