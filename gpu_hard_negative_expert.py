@@ -97,8 +97,10 @@ def train_stage(model,tok,jobs,a,steps,lr,seed,stage,checkpoint_path):
         print("STARTING",stage,"from step 0 /",total,flush=True)
     model.train()
     step=start
-    for step,b in enumerate(batches(jobs,a.batch,random.Random(seed)),1):
-        if step<=start:continue
+    step=start
+    for batch_index,b in enumerate(batches(jobs,a.batch,random.Random(seed)),1):
+        if batch_index>total:break
+        if batch_index<=start:continue
         ids,mask,y,w=collate(b,tok)
         opt.zero_grad(set_to_none=True)
         with torch.autocast("cuda",dtype=torch.bfloat16):
@@ -109,18 +111,22 @@ def train_stage(model,tok,jobs,a,steps,lr,seed,stage,checkpoint_path):
         grad=torch.nn.utils.clip_grad_norm_(model.parameters(),1.)
         if not torch.isfinite(grad):raise RuntimeError("nonfinite grad")
         opt.step();sch.step()
-        if step==1 or step%100==0 or step==total:
-            print("train",step,"/",total,"loss",round(float(loss.detach()),5),flush=True)
-        if step%200==0 or step==total:
+        step=batch_index
+        if batch_index==1 or batch_index%100==0 or batch_index==total:
+            print("train",batch_index,"/",total,"loss",round(float(loss.detach()),5),flush=True)
+        if batch_index%200==0 or batch_index==total:
             payload={
-                "stage":stage,"total":total,"lr":lr,"seed":seed,"batch":a.batch,"step":step,
+                "stage":stage,"total":total,"lr":lr,"seed":seed,"batch":a.batch,"step":batch_index,
                 "model":{k:v.detach().cpu().bfloat16() if v.is_floating_point() else v.detach().cpu()
                          for k,v in model.state_dict().items()},
                 "optimizer":opt.state_dict(),"scheduler":sch.state_dict(),
                 "torch_rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all(),
             }
             atomic_torch_save(payload,checkpoint_path)
-            print("CHECKPOINT_SAVED",stage,step,"/",total,str(checkpoint_path),flush=True)
+            print("CHECKPOINT_SAVED",stage,batch_index,"/",total,str(checkpoint_path),flush=True)
+        if batch_index>=total:break
+    if step!=total:
+        raise RuntimeError(f"Incomplete {stage} stage: trained through step {step}, expected {total}")
     del opt,sch
     return step
 
