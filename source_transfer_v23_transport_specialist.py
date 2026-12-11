@@ -610,7 +610,7 @@ def main():
         out / "legacy_val_v21_candidate.csv", eval_rows, candidate_calibrated
     )
     write_predictions(
-        out / "legacy_val_transport_specialist.csv", eval_rows, hybrid
+        out / "legacy_val_hybrid.csv", eval_rows, hybrid
     )
     write_predictions(
         out / "legacy_val_transport_only.csv",
