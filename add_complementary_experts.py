@@ -4,8 +4,10 @@ This is a CPU-only meta-stacking experiment. It reuses the saved base stack and
 frozen expert scores; it does not retrain neural encoders or read audit labels.
 """
 import argparse
+import hashlib
 import json
 import os
+import zipfile
 from pathlib import Path
 
 import joblib
@@ -55,6 +57,8 @@ def main():
     parser.add_argument("--base-stack", type=Path, default=None)
     parser.add_argument("--expert", type=Path, action="append", required=True,
                         help="frozen expert directory with val_scores.jsonl and test_scores.jsonl")
+    parser.add_argument("--expert-data-dir", type=Path, required=True,
+                        help="train/val/test CSV directory used to train the extra experts")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
@@ -66,6 +70,17 @@ def main():
 
     root = args.root
     archive = checked_lock(root)
+    # The extra neural experts were trained from an external data directory.
+    # Require byte-identical train/val/test inputs before mixing their scores
+    # with the locked development archive.
+    with zipfile.ZipFile(archive) as z:
+        for split in ("train", "val", "test"):
+            archived = hashlib.sha256(z.read(split + ".csv")).hexdigest()
+            supplied = sha(args.expert_data_dir / (split + ".csv"))
+            if archived != supplied:
+                raise ValueError(
+                    f"Extra expert data mismatch for {split}.csv; refusing score fusion."
+                )
     base_dir = args.base_stack or root / "hard_negative_stack_v1"
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"Output directory is not empty: {args.out}")
