@@ -69,8 +69,10 @@ def baseline_scores(directory, split, rows, config, mix):
     values = sum(arrays[name] * weight for name, weight in mix.items())
     if len(keys) != len(values):
         raise ValueError(f"Key/score length mismatch in {split}: {len(keys)} vs {len(values)}")
-    if isinstance(packed, tuple) and len(packed) >= 4 and len(packed[3]) != len(rows):
-        raise ValueError(f"{split} row-weight count mismatch: {len(packed[3])} vs {len(rows)}")
+    if split == "val" and isinstance(packed, tuple) and len(packed) >= 4:
+        row_weights = packed[3]
+        if row_weights is not None and len(row_weights) != len(rows):
+            raise ValueError(f"{split} row-weight count mismatch: {len(row_weights)} vs {len(rows)}")
 
     by_row = [dict() for _ in rows]
     for (row_index, span), value in zip(keys, values):
@@ -237,7 +239,7 @@ def choose_config(base, v29, verticals, gold, groups, train_indices, seed, n_inn
     return best[1], best_score
 
 
-def evaluate_seed(base, v29, verticals, gold, groups, seed):
+def evaluate_seed(base, v29, verticals, gold, groups, seed, baseline_penalty):
     n = len(gold)
     all_ix = np.arange(n)
     strata = np.asarray([f"{verticals[i]}/{gold[i] != 'NONE'}" for i in range(n)])
@@ -251,7 +253,7 @@ def evaluate_seed(base, v29, verticals, gold, groups, seed):
     for fold_no, (tr, ho) in enumerate(folds, 1):
         if set(groups[tr]) & set(groups[ho]):
             raise ValueError("Group leakage across outer fold")
-        bp, bc = make_predictions(base, 1.0)
+        bp, bc = make_predictions(base, baseline_penalty)
         bt = fit_thresholds(verticals, gold, bp, bc, tr)
         baseline_oof[ho] = apply_thresholds(verticals, bp, bc, bt, ho)
 
@@ -339,7 +341,7 @@ def main():
     seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
     oof_seed812 = None
     for seed in seeds:
-        result = evaluate_seed(base_val, v29_val, verticals, gold, groups, seed)
+        result = evaluate_seed(base_val, v29_val, verticals, gold, groups, seed, baseline_penalty)
         reports[str(seed)] = {k: v for k, v in result.items() if k != "oof"}
         if seed == 812:
             oof_seed812 = result["oof"]
