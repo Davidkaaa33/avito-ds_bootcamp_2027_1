@@ -354,11 +354,26 @@ def main():
         "synthetic_version": SYNTH_VERSION,
     }
     recipe_path = args.out / "recipe.json"
-    if recipe_path.exists() and json.loads(recipe_path.read_text()) != recipe:
-        raise ValueError("Recipe changed; choose a new output directory")
-    if not recipe_path.exists() and any(args.out.iterdir()):
-        raise SystemExit(f"Output directory is not empty and has no recipe: {args.out}")
-    write_json(recipe_path, recipe)
+    if recipe_path.exists():
+        previous_recipe = json.loads(recipe_path.read_text())
+        previous_compatible = {k: v for k, v in previous_recipe.items() if k != "script_sha256"}
+        current_compatible = {k: v for k, v in recipe.items() if k != "script_sha256"}
+        if previous_compatible != current_compatible:
+            raise ValueError("Training/data recipe changed beyond the resume bugfix; choose a new output directory")
+        if previous_recipe != recipe:
+            backup_path = args.out / "recipe.pre_resume_fix.json"
+            if not backup_path.exists():
+                recipe_path.replace(backup_path)
+            else:
+                if backup_path.read_text() != recipe_path.read_text():
+                    raise FileExistsError(f"Refusing to overwrite previous recipe backup: {backup_path}")
+                recipe_path.unlink()
+            write_json(recipe_path, recipe)
+            print("RECIPE_UPDATED_FOR_RESUME_BUGFIX; previous recipe preserved", flush=True)
+    else:
+        if any(args.out.iterdir()):
+            raise SystemExit(f"Output directory is not empty and has no recipe: {args.out}")
+        write_json(recipe_path, recipe)
     write_json(args.out / "synthetic_manifest.json", synthetic_manifest)
 
     random.seed(args.seed)
