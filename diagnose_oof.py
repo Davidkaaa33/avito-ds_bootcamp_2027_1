@@ -91,30 +91,44 @@ def validate_exact_buyer_span(row, prediction, source):
         )
 
 
+def source_origin(row):
+    return "train_origin" if "__train_" in str(row["chat_id"]) else "legacy_val"
+
+
 def metric_block(rows, predictions):
-    result = {}
-    for vertical in VERTICALS:
-        subset = [row for row in rows if row["vertical"] == vertical]
-        truth = [row["target"] for row in subset]
-        pred = [predictions[str(row["chat_id"])] for row in subset]
-        p = sum(value != NONE for value in pred)
-        t = sum(value != NONE for value in truth)
-        c = sum(gold != NONE and guess == gold for gold, guess in zip(truth, pred))
-        result[vertical] = {
-            "rows": len(subset),
-            "P": p,
-            "T": t,
-            "C": c,
-            "F1": 2.0 * c / max(1, p + t),
-            "errors": dict(Counter(error_type(gold, guess) for gold, guess in zip(truth, pred))),
-        }
-    result["macro_f1"] = sum(result[v]["F1"] for v in VERTICALS) / len(VERTICALS)
+    def calculate(subset):
+        result = {}
+        for vertical in VERTICALS:
+            selected = [row for row in subset if row["vertical"] == vertical]
+            truth = [row["target"] for row in selected]
+            pred = [predictions[str(row["chat_id"])] for row in selected]
+            p = sum(value != NONE for value in pred)
+            t = sum(value != NONE for value in truth)
+            c = sum(gold != NONE and guess == gold for gold, guess in zip(truth, pred))
+            result[vertical] = {
+                "rows": len(selected),
+                "P": p,
+                "T": t,
+                "C": c,
+                "F1": 2.0 * c / max(1, p + t),
+                "errors": dict(Counter(error_type(gold, guess) for gold, guess in zip(truth, pred))),
+            }
+        result["macro_f1"] = sum(result[v]["F1"] for v in VERTICALS) / len(VERTICALS)
+        return result
+
+    result = calculate(rows)
+    result["source_origins"] = {
+        name: calculate([row for row in rows if source_origin(row) == name])
+        for name in ("train_origin", "legacy_val")
+        if any(source_origin(row) == name for row in rows)
+    }
     return result
 
 
 def change_block(rows, baseline, candidate):
     overall = Counter()
     by_vertical = {vertical: Counter() for vertical in VERTICALS}
+    by_origin = {"train_origin": Counter(), "legacy_val": Counter()}
     case_rows = []
     for index, row in enumerate(rows):
         key = str(row["chat_id"])
@@ -126,6 +140,7 @@ def change_block(rows, baseline, candidate):
         new_error = error_type(gold, new)
         overall[transition] += 1
         by_vertical[row["vertical"]][transition] += 1
+        by_origin[source_origin(row)][transition] += 1
         if old != new:
             if old == NONE and new != NONE:
                 change = "NONE_to_price"
@@ -135,8 +150,10 @@ def change_block(rows, baseline, candidate):
                 change = "price_to_different_price"
             overall[change] += 1
             by_vertical[row["vertical"]][change] += 1
+            by_origin[source_origin(row)][change] += 1
             case_rows.append({
                 "row_index": index,
+                "source_origin": source_origin(row),
                 "vertical": row["vertical"],
                 "gold": gold,
                 "baseline": old,
@@ -149,6 +166,7 @@ def change_block(rows, baseline, candidate):
     return {
         "overall": dict(overall),
         "by_vertical": {v: dict(by_vertical[v]) for v in VERTICALS},
+        "by_source_origin": {name: dict(by_origin[name]) for name in by_origin},
     }, case_rows
 
 
@@ -175,7 +193,7 @@ def masked_change_block(rows, baseline, candidate):
 
 def write_cases(path, cases, limit):
     fields = [
-        "row_index", "vertical", "gold", "baseline", "candidate",
+        "row_index", "source_origin", "vertical", "gold", "baseline", "candidate",
         "baseline_error", "candidate_error", "transition", "payload",
     ]
     priority = {"regression": 0, "fixed": 1, "wrong_to_different_wrong": 2}
@@ -239,6 +257,10 @@ def main():
         "baseline": base_metrics,
         "candidate": candidate_metrics,
         "delta_macro_f1": candidate_metrics["macro_f1"] - base_metrics["macro_f1"],
+        "delta_by_vertical": {
+            vertical: candidate_metrics[vertical]["F1"] - base_metrics[vertical]["F1"]
+            for vertical in VERTICALS
+        },
         "changes": changes,
         "note": (
             "Development OOF diagnostics only. This does not estimate Stepik score "
