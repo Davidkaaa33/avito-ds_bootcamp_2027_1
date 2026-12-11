@@ -5,6 +5,9 @@ PY=/venv/main/bin/python
 ROOT=/workspace/validation_lock
 OUT=/workspace/experiments/v33_synthetic_counterfactual
 LOG=/workspace/experiments/v33_synthetic_counterfactual.train.log
+export HF_HOME=/workspace/hf_cache
+export HF_HUB_DISABLE_XET=1
+export TOKENIZERS_PARALLELISM=false
 
 cd "$(dirname "$0")"
 test -x "$PY"
