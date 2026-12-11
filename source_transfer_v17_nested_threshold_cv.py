@@ -209,8 +209,9 @@ def main():
 
     oof_base_fixed = fixed_threshold(base_span, base_conf)
     oof_candidate_fixed = fixed_threshold(candidate_span, candidate_conf)
-    oof_base_calibrated = np.full(len(train_idx), "NONE", dtype=object)
-    oof_candidate_calibrated = np.full(len(train_idx), "NONE", dtype=object)
+    oof_base_calibrated = np.full(len(train_idx), "__UNASSIGNED_CALIBRATION_ROW__", dtype=object)
+    oof_candidate_calibrated = np.full(len(train_idx), "__UNASSIGNED_CALIBRATION_ROW__", dtype=object)
+    calibration_seen = np.zeros(len(train_idx), dtype=bool)
     calibration_splitter = StratifiedGroupKFold(
         n_splits=args.folds, shuffle=True, random_state=161803
     )
@@ -227,6 +228,9 @@ def main():
         hold_idx = train_idx[hold_rel]
         if set(groups[fit_idx]) & set(groups[hold_idx]):
             raise ValueError(f"Dialogue group leakage in calibration fold {fold_no}")
+        if calibration_seen[hold_rel].any():
+            raise ValueError(f"Duplicate calibration holdout rows in fold {fold_no}")
+        calibration_seen[hold_rel] = True
 
         base_fold_thresholds = fit_thresholds(
             verticals[fit_idx], truth[fit_idx],
@@ -248,8 +252,12 @@ def main():
         print(f"CALIBRATION_FOLD {fold_no}/{args.folds} fit={len(fit_idx)} hold={len(hold_idx)}",
               flush=True)
 
-    if len(oof_base_calibrated) != len(train_idx) or len(oof_candidate_calibrated) != len(train_idx):
-        raise ValueError("Calibration OOF arrays have unexpected length")
+    if not calibration_seen.all():
+        raise ValueError("Some train-origin rows did not receive cross-fitted calibration")
+    if np.any(oof_base_calibrated == "__UNASSIGNED_CALIBRATION_ROW__") or np.any(
+        oof_candidate_calibrated == "__UNASSIGNED_CALIBRATION_ROW__"
+    ):
+        raise ValueError("Unassigned calibration prediction remains")
 
     leaderboard = policy_rows(oof_v, oof_t, oof_base_calibrated, oof_candidate_calibrated)
     selected_policy = leaderboard[0]["candidate_verticals"]
