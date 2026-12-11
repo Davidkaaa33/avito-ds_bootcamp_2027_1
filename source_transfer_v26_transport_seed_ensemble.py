@@ -74,11 +74,10 @@ def train_transport_specialist(
             random_strength=0.5,
             bootstrap_type="Bernoulli",
             subsample=0.85,
-            rsm=0.9,
             border_count=128,
             random_seed=seed,
             thread_count=threads,
-            task_type="CPU",
+            task_type="GPU",
             allow_writing_files=False,
             verbose=False,
         )
@@ -729,6 +728,9 @@ def main():
             "catboost_iterations": args.catboost_iterations,
             "catboost_depth": args.catboost_depth,
             "catboost_threads": args.threads,
+            "catboost_task_type": "GPU",
+            "catboost_devices": "all visible CUDA devices",
+            "gpu_note": "GPU training is non-deterministic; compare paired OOF predictions and confidence intervals.",
             "v21_vertical_weight_power": args.vertical_weight_power,
             "outer_fold_reports": fold_reports,
             "thresholds": {
