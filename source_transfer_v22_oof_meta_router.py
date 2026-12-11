@@ -152,8 +152,8 @@ def predict_router(router, x, base_span, candidate_span):
     return predictions, confidence
 
 
-def crossfit_router(x, base_span, candidate_span, truth, verticals, groups,
-                    folds, seed, label):
+def crossfit_router(x, base_span, base_conf, candidate_span, candidate_conf,
+                    truth, verticals, groups, folds, seed, label):
     """Generate honest meta-level predictions for threshold calibration."""
     n = len(truth)
     strata = np.asarray(
@@ -163,8 +163,7 @@ def crossfit_router(x, base_span, candidate_span, truth, verticals, groups,
         n_splits=folds, shuffle=True, random_state=seed
     )
     targets = action_targets(
-        base_span, candidate_span, truth,
-        np.zeros(n, dtype=np.float64), np.zeros(n, dtype=np.float64),
+        base_span, candidate_span, truth, base_conf, candidate_conf
     )
     predictions = np.full(n, "NONE", dtype=object)
     confidence = np.full(n, -np.inf, dtype=np.float64)
@@ -377,7 +376,7 @@ def main():
         inner_x = build_meta_features(b_span, b_conf, c_span, c_conf, inner_v)
         inner_targets = action_targets(b_span, c_span, inner_t, b_conf, c_conf)
         meta_oof_span, meta_oof_conf = crossfit_router(
-            inner_x, b_span, c_span, inner_t, inner_v, inner_g,
+            inner_x, b_span, b_conf, c_span, c_conf, inner_t, inner_v, inner_g,
             args.meta_folds, 424242 + outer_no, f"OUTER{outer_no}_META",
         )
         meta_thresholds = fit_thresholds(
@@ -506,7 +505,7 @@ def main():
     full_x = build_meta_features(b_span, b_conf, c_span, c_conf, oof_v)
     full_targets = action_targets(b_span, c_span, oof_t, b_conf, c_conf)
     meta_cal_span, meta_cal_conf = crossfit_router(
-        full_x, b_span, c_span, oof_t, oof_v, oof_g,
+        full_x, b_span, b_conf, c_span, c_conf, oof_t, oof_v, oof_g,
         args.meta_folds, 515151, "FINAL_META_CALIBRATION",
     )
     meta_thresholds = fit_thresholds(
