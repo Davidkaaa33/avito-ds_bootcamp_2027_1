@@ -7,9 +7,8 @@ if [[ $# -lt 1 || $# -gt 2 ]]; then
 fi
 
 ARCHIVE="$(realpath "$1")"
-OUT="$2"
-if [[ -z "$OUT" ]]; then OUT="/workspace/experiments/v29_marked_cross_encoder"; fi
-SCRIPT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
+OUT="${2:-/workspace/experiments/v29_marked_cross_encoder}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 [[ -s "$ARCHIVE" ]] || { echo "Archive not found or empty: $ARCHIVE" >&2; exit 2; }
 [[ ! -e "$OUT/ranker.pt" && ! -e "$OUT/val_scores.jsonl" ]] || {
@@ -19,7 +18,7 @@ SCRIPT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
 
 source /venv/main/bin/activate
 
-if [[ -z "\${HF_HOME:-}" ]]; then export HF_HOME="/workspace/hf_cache"; fi
+export HF_HOME="${HF_HOME:-/workspace/hf_cache}"
 export HF_HUB_DISABLE_XET=1
 export TOKENIZERS_PARALLELISM=false
 
