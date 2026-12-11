@@ -577,6 +577,43 @@ def main():
             "outer_holdout_routed": metrics(hold_v, hold_t, routed),
         }
         fold_reports.append(fold_report)
+
+        # Atomic checkpoint after every completed outer fold.
+        out.mkdir(parents=True, exist_ok=True)
+        checkpoint_tmp = out / ".nested_oof_checkpoint.tmp"
+        with checkpoint_tmp.open("wb") as f:
+            np.savez_compressed(
+                f,
+                train_idx=np.asarray(train_idx, dtype=np.int64),
+                verticals=np.asarray(verticals[train_idx], dtype=str),
+                truth=np.asarray(truth[train_idx], dtype=str),
+                groups=np.asarray(groups[train_idx], dtype=str),
+                baseline_span=np.asarray(outer_base_span[train_idx], dtype=np.float32),
+                baseline_conf=np.asarray(outer_base_conf[train_idx], dtype=np.float32),
+                candidate_span=np.asarray(outer_candidate_span[train_idx], dtype=np.float32),
+                candidate_conf=np.asarray(outer_candidate_conf[train_idx], dtype=np.float32),
+                baseline_fixed=np.asarray(nested_base_fixed[train_idx], dtype=str),
+                candidate_fixed=np.asarray(nested_candidate_fixed[train_idx], dtype=str),
+                baseline_calibrated=np.asarray(nested_base_calibrated[train_idx], dtype=str),
+                candidate_calibrated=np.asarray(nested_candidate_calibrated[train_idx], dtype=str),
+                routed=np.asarray(nested_routed[train_idx], dtype=str),
+                outer_seen=np.asarray(outer_seen[train_idx], dtype=np.bool_),
+                completed_folds=np.asarray(len(fold_reports), dtype=np.int32),
+                fold_policies=np.asarray(
+                    ";".join(
+                        f"{i+1}:{','.join(policy)}"
+                        for i, policy in enumerate(fold_policies)
+                    )
+                ),
+            )
+
+        checkpoint_tmp.replace(out / "nested_oof_checkpoint.npz")
+
+        print(
+            f"CHECKPOINT_SAVED folds={len(fold_reports)} "
+            f"rows={int(outer_seen[train_idx].sum())}",
+            flush=True,
+        )
         print(
             f"OUTER_POLICY {fold_policy} "
             f"OUTER_ROUTED={fold_report['outer_holdout_routed']['macro_f1']:.9f} "
@@ -676,8 +713,14 @@ def main():
     # once on the separate legacy validation partition.
     base_models = train_stack_hgb(baseline_data, truth, groups, train_idx)
     candidate_models = train_candidate_stack(
-        candidate_data, truth, train_idx, args.catboost_iterations,
-        args.catboost_depth, args.threads,
+        candidate_data,
+        truth,
+        verticals,
+        train_idx,
+        args.catboost_iterations,
+        args.catboost_depth,
+        args.threads,
+        args.vertical_weight_power,
     )
     base_all_span, base_all_conf = best_candidate_scores(
         base_models, baseline_data, len(val), val_idx
