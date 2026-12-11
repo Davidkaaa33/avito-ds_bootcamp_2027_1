@@ -69,6 +69,7 @@ def main():
     base_dir = args.base_stack or root / "hard_negative_stack_v1"
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"Output directory is not empty: {args.out}")
+    args.out.mkdir(parents=True, exist_ok=True)
     if not (base_dir / "stack.joblib").is_file():
         raise SystemExit(f"Missing base stack: {base_dir}")
 
