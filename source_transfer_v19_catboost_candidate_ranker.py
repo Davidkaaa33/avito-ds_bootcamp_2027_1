@@ -210,7 +210,7 @@ def main():
                         default=Path.home() / "RunPod-Avito-Backup" / "validation_lock")
     parser.add_argument("--expert", type=Path, default=None)
     parser.add_argument("--out", type=Path,
-                        default=Path("results/source_transfer_v18_nested_full"))
+                        default=Path("results/source_transfer_v19_catboost_nested"))
     parser.add_argument("--folds", type=int, default=5)
     parser.add_argument("--inner-folds", type=int, default=3)
     parser.add_argument("--catboost-iterations", type=int, default=600)
