@@ -29,6 +29,8 @@ from span_coverage import load_split
 from verify_answer import verify
 
 VERTICALS = ("Goods", "Transport", "Realty", "Services")
+# clean_text_stack.text_scores returns pooled and vertical-specific logits.
+TEXT_SIGNAL_COUNT = 2
 V6 = {
     "Goods": 0.9379968203,
     "Transport": 0.9445178336,
@@ -56,7 +58,9 @@ class CatBoostRawScore:
 def add_none_candidates(data, rows, n_sources):
     """Add one explicit NONE option to every dialogue's candidate group."""
     ids, spans, x = data
-    feature_count = 4 * n_sources + 29
+    # The diverse feature layout is: 4 source blocks + 28 fixed summary
+    # features + the two text logits (pooled and vertical-specific).
+    feature_count = 4 * n_sources + 28 + TEXT_SIGNAL_COUNT
     if x.size == 0:
         x = np.empty((0, feature_count), dtype=np.float32)
     if x.ndim != 2 or x.shape[1] != feature_count:
@@ -70,6 +74,14 @@ def add_none_candidates(data, rows, n_sources):
     counts = np.bincount(ids, minlength=len(rows)) if len(ids) else np.zeros(len(rows), dtype=int)
     offsets = np.concatenate(([0], np.cumsum(counts)))
     out_ids, out_spans, out_x = [], [], []
+    summary = 4 * n_sources
+    signal_count = TEXT_SIGNAL_COUNT
+    # Preserve the lexical margin, both dialogue-level text logits, and
+    # log(candidate_count). The offsets after the text logits shift by one
+    # compared with the older single-logit feature layout.
+    context_end = summary + 17 + signal_count
+    max_amount_gap = summary + 19 + signal_count
+    vertical_start = summary + 24 + signal_count
 
     for row_id, row in enumerate(rows):
         start, stop = int(offsets[row_id]), int(offsets[row_id + 1])
@@ -77,7 +89,6 @@ def add_none_candidates(data, rows, n_sources):
         group_spans = spans[start:stop]
         none = np.zeros(feature_count, dtype=np.float32)
         none[:n_sources] = -12.0
-        summary = 4 * n_sources
         none[summary:summary + 8] = -12.0
         none[summary + 9] = -12.0
         none[summary + 11] = -12.0
@@ -85,19 +96,22 @@ def add_none_candidates(data, rows, n_sources):
 
         if len(group_x):
             template = group_x[0]
-            # Keep dialogue-level text, candidate-count, max-amount and vertical signals.
-            none[summary + 15:summary + 18] = template[summary + 15:summary + 18]
-            none[summary + 20] = template[summary + 20] + template[summary + 19]
-            none[summary + 25:summary + 29] = template[summary + 25:summary + 29]
+            none[summary + 15:context_end] = template[summary + 15:context_end]
+            # Store the maximum observed amount as group-level context.
+            none[max_amount_gap] = (
+                template[max_amount_gap] + template[max_amount_gap - 1]
+            )
+            none[vertical_start:vertical_start + len(VERTICALS)] = (
+                template[vertical_start:vertical_start + len(VERTICALS)]
+            )
             out_ids.append(np.full(len(group_x), row_id, dtype=np.int64))
             out_spans.append(group_spans)
             out_x.append(group_x)
         else:
             vertical = row["vertical"]
-            vertical_names = ("Goods", "Transport", "Realty", "Services")
-            if vertical not in vertical_names:
+            if vertical not in VERTICALS:
                 raise ValueError(f"Unknown vertical for NONE option: {vertical}")
-            none[summary + 25 + vertical_names.index(vertical)] = 1.0
+            none[vertical_start + VERTICALS.index(vertical)] = 1.0
 
         out_ids.append(np.asarray([row_id], dtype=np.int64))
         out_spans.append(np.asarray(["NONE"], dtype=object))
@@ -108,7 +122,6 @@ def add_none_candidates(data, rows, n_sources):
         np.concatenate(out_spans),
         np.concatenate(out_x).astype(np.float32, copy=False),
     )
-
 
 def train_candidate_stack(data, truth, train, iterations, depth, threads):
     """Fit a grouped CatBoost ranker; each dialogue has exactly one relevant option."""
