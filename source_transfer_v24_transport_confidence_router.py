@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Nested grouped evaluation of a confidence-gated Transport specialist over V21.
 
-The V21 QuerySoftMax candidate stack remains the control and fallback for Goods,
-Realty, and Services. A separately trained Transport-only ranker replaces it
-only on Transport rows. Thresholds are fitted exclusively from inner grouped OOF
-predictions inside each outer training partition.
+The V21 QuerySoftMax candidate stack remains the control and fallback for all
+verticals. A separately trained Transport-only ranker is considered only on
+Transport rows; an OOF-trained logistic gate selects it only when its estimated
+win probability exceeds 0.5. Thresholds and gate training use grouped OOF data.
 """
 import argparse
 import csv
@@ -261,10 +261,11 @@ def fit_confidence_router(
     selected = np.flatnonzero(disagreement)
 
     if len(selected) < min_disagreements:
+        wins = int(np.count_nonzero(specialist[selected] == truth[selected]))
         return {
             "kind": "baseline",
             "n_disagreements": int(len(selected)),
-            "specialist_wins": 0,
+            "specialist_wins": wins,
             "reason": "too_few_oof_disagreements",
         }
 
