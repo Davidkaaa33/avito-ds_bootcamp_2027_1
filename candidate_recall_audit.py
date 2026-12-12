@@ -172,9 +172,9 @@ def main():
     report["verticals"] = {v: summarize(vertical == v, truth, union) for v in VERTICALS}
     report["provenance"] = provenance
 
+    if a.out.exists() and any(a.out.iterdir()):
+        raise FileExistsError(f"Output directory is not empty; choose a fresh path: {a.out}")
     a.out.mkdir(parents=True, exist_ok=True)
-    if (a.out / "candidate_recall.json").exists():
-        raise FileExistsError(f"Refusing to overwrite previous report in {a.out}")
     missing_path = a.out / "missing_gold_private.jsonl"
     with missing_path.open("w", encoding="utf-8") as f:
         for i, row in enumerate(val):
