@@ -14,7 +14,7 @@ import numpy as np
 from clean_text_stack import checked_lock
 from gpu_vertical_router import load_predictions
 from solve import VERTICALS, load_data
-from validation_guard import sha
+from validation_guard import group, sha
 
 PRICE_CUE = re.compile(
     r"(?i)\d|руб|тыс|тыщ|млн|миллион|лям|₽|\$|€|бюджет|предлага|цен"
@@ -239,7 +239,7 @@ def main():
         "experiment": "V36 aggregate error analysis",
         "development_sha256": digest,
         "rows": int(len(val_rows)),
-        "unique_groups": int(len({row["chat_id"] for row in val_rows})),
+        "unique_groups": int(len({group(row) for row in val_rows})),
         "v35_full_validation_policy": v35_report.get("full_validation_policy"),
         "metrics": summarize_models(vertical, truth, predictions),
         "nested_baseline_vs_v34_candidate": transition_summary(
