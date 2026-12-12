@@ -1,0 +1,75 @@
+# Development log — V35 Unified Candidate-Level Ranker
+
+This is the append-only experiment ledger for `experiment/v35-unified-candidate-ranker`. Add an entry for every run before starting the next one. Do not replace old entries.
+
+## Project rules
+- Confirmed Stepik submission and `main` are immutable during experiments.
+- No audit/test-label access for model selection.
+- Every metric must identify the split and validation protocol.
+- Every artifact must have a unique output path and recorded hashes.
+- Large weights and private data stay outside GitHub; commit manifests and reproducibility metadata.
+
+## Timeline
+
+### 2026-12-12 — V35 nested grouped-CV vertical policy
+- Branch: `experiment/v35-v34-oof-policy`
+- Code commit: `6f7838c`
+- Input development archive SHA-256: `f71ef5339de345eb39801cded805ffee4114de0cc709466cdcb7a60f27b0218e`
+- Rows: 6,598; unique groups: 6,596; outer folds: 5; inner folds: 3; outer seed: 812.
+- V34 artifact manifest SHA-256: `353b6ed3ba9e9015d73334d164751e13b111611ac40744984ef5776e211f7541`
+- Nested outer macro-F1: baseline 0.903866; V34 candidate 0.904300; V35 selective 0.905185.
+- Delta: +0.001319 vs baseline; +0.000886 vs V34.
+- Paired bootstrap 95% CI: [-0.002305, 0.006198] vs baseline; [-0.002140, 0.004270] vs V34.
+- Decision: promising point estimate, not a statistically established improvement. Keep V34 baseline as trusted reference; continue candidate-level work.
+
+### 2026-12-12 — V36 listwise ruRoBERTa expert
+- Branch: `experiment/v36-listwise-roberta`; GPU instance: A100X.
+- Warm-start checkpoint SHA-256: `600aa258e8d8016e8acf1edf0a705d7903ed81c70c87825af293a99b4b37295d`
+- Development archive SHA-256: `f71ef5339de345eb39801cded805ffee4114de0cc709466cdcb7a60f27b0218e`
+- Training: listwise ranker, 7,032 dialogues, 600 steps; training/scoring completed.
+- Expert output: `/workspace/validation_lock/ensemble_experts_v1/listwise_roberta`
+- Completion markers: `LISTWISE_EXPERT_READY`, `EXPERT_READY`.
+- Exact report metrics, artifact manifest SHA-256 and model-weight SHA-256: **to be added from the preserved V36 report/manifest**.
+- Decision: expert is available; do not promote it until its incremental value is measured on honest grouped OOF / nested evaluation.
+
+### 2026-12-12/13 — V37 V34 + V36 comparison
+- Purpose: one controlled comparison of the V34 stack with the V36 listwise expert.
+- GPU instance: A100X; launch log: `/workspace/experiments/v37_v34_plus_v36.log`; output directory: `/workspace/experiments/v37_v34_plus_v36`.
+- Launch was confirmed (PID 3810 in the captured terminal output).
+- Final status, report metrics, hashes and promotion decision: **pending final log/report capture**.
+- Decision: no conclusions until the completed report is recorded.
+
+## Append-only run template
+
+Copy this block for each subsequent run:
+
+```text
+### YYYY-MM-DD — EXPERIMENT_NAME
+- Branch:
+- Code commit:
+- Goal / single hypothesis:
+- Input archive SHA-256:
+- Expert names and artifact-manifest SHA-256:
+- Exact command:
+- Environment / GPU:
+- Seeds / folds / grouping:
+- Output directory:
+- Report path and SHA-256:
+- Candidate recall (overall and per vertical):
+- Macro-F1 / per-vertical F1:
+- P/T/C and NONE error counts:
+- Paired group-bootstrap interval:
+- Leakage / alignment checks:
+- Decision: reject / retain for further test / confirmed improvement
+- Next action (one only):
+```
+
+## Artifact index
+
+| Artifact | Location | GitHub status |
+|---|---|---|
+| Locked development archive and manifest | `/workspace/validation_lock/` | private runtime only; hashes recorded |
+| V34 stack and OOF scores | `/workspace/experiments/v34_v33_hn1_blend_locked/` | private runtime only; manifest/hash recorded |
+| V35 report and nested OOF predictions | `/workspace/experiments/v35_v34_oof_policy/` | report summary recorded; copy compact report when available |
+| V36 listwise expert and scores | `/workspace/validation_lock/ensemble_experts_v1/listwise_roberta/` | private runtime only; manifest/hash pending |
+| V37 report | `/workspace/experiments/v37_v34_plus_v36/` | pending capture |
