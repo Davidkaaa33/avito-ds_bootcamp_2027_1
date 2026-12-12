@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Use the image\x27s supported PyTorch environment even from a non-login shell.
+# Use the image-provided PyTorch environment even from a non-login shell.
 if [[ -f /venv/main/bin/activate ]]; then source /venv/main/bin/activate; fi
 
 LOCK="${LOCK:-/workspace/validation_lock}"
