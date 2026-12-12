@@ -1,7 +1,7 @@
-# V35 Unified Candidate-Level Ranker — authoritative development plan
+# V38 Candidate-Level Meta-Ranker — authoritative development plan
 
 **Status:** active development direction  
-**Branch:** `experiment/v35-unified-candidate-ranker`  
+**Branch:** `experiment/v38-candidate-meta-ranker`  
 **Submission reference:** the confirmed Hybrid v6 submission remains untouched.  
 **Scope:** strengthen one candidate-level ensemble. Do not start unrelated model families unless a measured failure proves that a new expert is necessary.
 
