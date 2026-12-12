@@ -9,6 +9,7 @@ they are never mislabeled as NONE. Masked test rows are used only for inference.
 import argparse
 import csv
 import json
+import tempfile
 from pathlib import Path
 
 import joblib
@@ -28,9 +29,13 @@ from train_service_offer import SOURCES
 from validation_guard import bootstrap, group, sha, write_json
 
 try:
-    from catboost import CatBoostRanker
+    import catboost
+    from catboost import CatBoostRanker, Pool
+    CATBOOST_VERSION = catboost.__version__
 except Exception:
     CatBoostRanker = None
+    Pool = None
+    CATBOOST_VERSION = None
 
 VERTICALS = ("Goods", "Transport", "Realty", "Services")
 DEFAULT_V33 = Path("/workspace/experiments/v33_synthetic_counterfactual")
@@ -212,15 +217,17 @@ def fit_ranker(data, truth, verticals, train_indices, args, seed, backend_state)
 
     backend = args.backend
     if backend in ("auto", "catboost") and CatBoostRanker is not None:
+        # Pool carries the query IDs to CatBoost. For GPU training, use per-object
+        # weights (constant within each query); group_weight/group_id fit kwargs
+        # are CPU-only in the Python API. QuerySoftMax is GPU-supported.
         group_ids = np.searchsorted(unique_groups, selected_ids).astype(np.int64)
         task_types = [backend_state["task_type"]]
-        if task_types[0] == "GPU":
+        if task_types[0] == "GPU" and not args.require_gpu:
             task_types.append("CPU")
         last_error = None
         for task_type in task_types:
-            model = CatBoostRanker(
+            params = dict(
                 loss_function="QuerySoftMax",
-                eval_metric="NDCG:top=1",
                 iterations=args.iterations,
                 depth=args.depth,
                 learning_rate=0.04,
@@ -228,7 +235,6 @@ def fit_ranker(data, truth, verticals, train_indices, args, seed, backend_state)
                 random_strength=0.5,
                 bootstrap_type="Bernoulli",
                 subsample=0.85,
-                rsm=0.9,
                 border_count=128,
                 random_seed=int(seed),
                 thread_count=args.threads,
@@ -236,18 +242,29 @@ def fit_ranker(data, truth, verticals, train_indices, args, seed, backend_state)
                 allow_writing_files=False,
                 verbose=False,
             )
+            if task_type == "GPU":
+                params["devices"] = "0"
+                # Do not set rsm: CatBoost documents it for GPU only in pairwise ranking.
+            else:
+                params["rsm"] = 0.9
+
+            model = CatBoostRanker(**params)
             try:
-                model.fit(
-                    selected_x,
-                    labels,
+                train_pool = Pool(
+                    data=selected_x,
+                    label=labels,
                     group_id=group_ids,
-                    group_weight=row_weights,
-                    verbose=False,
+                    weight=row_weights,
                 )
+                model.fit(train_pool, verbose=False)
                 backend_state["task_type"] = task_type
                 return model, f"catboost_{task_type.lower()}"
             except Exception as exc:
                 last_error = exc
+                if task_type == "GPU" and args.require_gpu:
+                    raise RuntimeError(
+                        f"Strict CatBoost GPU training failed; CPU fallback is disabled: {exc}"
+                    ) from exc
                 if task_type == "GPU":
                     print("CATBOOST_GPU_UNAVAILABLE_FALLBACK_CPU", repr(exc)[:600], flush=True)
                     continue
@@ -365,9 +382,13 @@ def main():
     parser.add_argument("--vertical-weight-power", type=float, default=0.5)
     parser.add_argument("--backend", choices=("auto", "catboost", "hgb"), default="auto")
     parser.add_argument("--task-type", choices=("GPU", "CPU"), default="GPU")
+    parser.add_argument("--require-gpu", action="store_true",
+                        help="fail immediately if CatBoost cannot train on GPU; never fall back to CPU")
     parser.add_argument("--hgb-iterations", type=int, default=300)
     args = parser.parse_args()
 
+    if args.require_gpu and (args.backend != "catboost" or args.task_type != "GPU"):
+        parser.error("--require-gpu requires --backend catboost --task-type GPU")
     if args.folds < 3 or args.iterations < 100 or args.threads < 1:
         parser.error("folds must be >=3, iterations >=100, threads >=1")
     if not 0.0 <= args.vertical_weight_power <= 1.0:
@@ -409,7 +430,16 @@ def main():
     else:
         print("TEXT_STACK_CHECKPOINT_ABSENT — fitting text features on train.csv only", flush=True)
         text_model = fit_text(train_rows)
-        text_source = {"path": "fit_text(train.csv)", "sha256": None}
+        text_path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=text_path.parent) as tmp:
+            staged = Path(tmp) / text_path.name
+            joblib.dump(
+                {"version": 1, "data": expected_text_data, "text": text_model},
+                staged,
+                compress=3,
+            )
+            staged.replace(text_path)
+        text_source = {"path": str(text_path), "sha256": sha(text_path)}
 
     base_paths = [root / "baseline" / name for name in SOURCES]
     expert_paths = [v33, hard, v36]
@@ -689,9 +719,11 @@ def main():
         },
         "candidate_pool": pool_report,
         "training": {
-            "objective": "CatBoostRanker(QuerySoftMax), with weighted HGB classifier fallback",
+            "objective": "CatBoostRanker(QuerySoftMax) via grouped Pool; weighted HGB classifier fallback",
+            "catboost_version": CATBOOST_VERSION,
             "backend_requested": args.backend,
             "task_type_requested": args.task_type,
+            "require_gpu": bool(args.require_gpu),
             "backend_task_type_final": backend_state["task_type"],
             "folds": args.folds,
             "seeds": seeds,
