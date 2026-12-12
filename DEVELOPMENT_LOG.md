@@ -137,3 +137,9 @@ Copy this block for each subsequent run:
 - Launcher installs pinned `catboost==1.2.10`, runs a small QuerySoftMax GPU smoke test, then starts the full grouped OOF run only if the smoke test confirms GPU execution.
 - Planned output: `/workspace/experiments/v38_catboost_gpu_v1`; planned log: `/workspace/experiments/v38_catboost_gpu_v1.log`.
 - Runtime result: **pending user launch on A100X**. No improvement is claimed until the full OOF and paired bootstrap report is available.
+
+
+### 2026-12-13 — CatBoost GPU runner hardening
+- Follow-up commits: `9e556c50f7ecb4d4fc2232866f06efe5e1b66260` (branch/worktree guard and post-run backend assertions); `6cd7664173ea0af5b68140023ea210552e55eb2d` (print the full prior HGB report into the run log).
+- The launcher checks the expected branch and a clean worktree, checks that the original HGB report hash matches, refuses to overlap an active V38 Python process, and verifies that every OOF fold and each final inference model reports `catboost_gpu`.
+- Runtime result remains pending; no training was started by these GitHub changes.
