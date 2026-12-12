@@ -73,3 +73,15 @@ Copy this block for each subsequent run:
 | V35 report and nested OOF predictions | `/workspace/experiments/v35_v34_oof_policy/` | report summary recorded; copy compact report when available |
 | V36 listwise expert and scores | `/workspace/validation_lock/ensemble_experts_v1/listwise_roberta/` | private runtime only; manifest/hash pending |
 | V37 report | `/workspace/experiments/v37_v34_plus_v36/` | pending capture |
+
+### 2026-12-13 — Candidate recall audit implementation
+- Branch: `experiment/v35-unified-candidate-ranker`
+- Script: `candidate_recall_audit.py`; launcher: `run_candidate_recall_audit.sh`.
+- Goal: measure exact gold-span coverage of the union of five frozen baseline score maps, V33 counterfactual expert, Hard Negative v1, V36 listwise expert, and V34 OOF selected spans.
+- Validation source: hash-locked `development.zip`; reads only validation score maps and validation labels.
+- Leakage controls: exact chat_id alignment; archive hash verification; expert manifest and score-file hash verification; no masked/test score maps or audit truth opened.
+- Runtime target: existing A100X instance only; launcher refuses a different GPU and stops if V37 is still active. The separate A800 instance must remain untouched.
+- Output: `/workspace/experiments/candidate_recall_v1/` (JSON, Markdown, private missing-gold IDs/labels) plus `/workspace/experiments/candidate_recall_v1.log`.
+- GitHub code commits: `fb3a4709f093d5118f2ddca3c6a5e925795a5b18` (audit script), `adc1384d08b8f3eb872045d2bd578ebdb0bc0bb1` (no-overwrite guard), `5da0c00e9926d270e26448c36fd3f46326c4c996` (A100X-only launcher).
+- Runtime result: **pending execution**.
+- Decision: no new model training until candidate recall identifies whether the bottleneck is candidate generation or ranking.
