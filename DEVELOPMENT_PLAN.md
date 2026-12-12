@@ -130,4 +130,13 @@ The final README must clearly distinguish the confirmed submitted Hybrid v6 scor
 
 ## 6. Next concrete task
 
-Finish the already-running V37 V34+V36 comparison and preserve its report. Then return to Stage B/C: audit candidate recall for the fixed V33 + Hybrid/V34 + Hard Negative (+ V36 only if useful) pool, build honest OOF candidate-level features, and train the primary meta-ranker. No new standalone encoder experiment until the error analysis demonstrates that it is needed.
+1. On the existing A100X instance only, confirm V37 has finished and preserve its report/log. Do not start or use the separate A800 instance.
+2. Run the new CPU-only candidate recall audit:
+   ```bash
+   bash run_candidate_recall_audit.sh
+   ```
+   It checks the A100X identity, validates the locked archive and expert manifests, then measures exact gold-span recall for the five frozen baseline maps + V33 + Hard Negative + V36 + the V34 OOF selected span. It reads development validation scores only, never masked/test score maps or audit truth.
+3. Inspect per-source marginal gold coverage and per-vertical recall. If gold spans are missing, fix candidate generation/coverage. If recall is already high, proceed to candidate-level OOF meta-features and ranking. Do not launch another encoder.
+4. Save the report and its hashes in DEVELOPMENT_LOG.md before beginning the next run.
+
+The audit writes private missing-row IDs/labels locally to missing_gold_private.jsonl. Never commit that file. No new standalone encoder experiment until error analysis proves it is needed.
