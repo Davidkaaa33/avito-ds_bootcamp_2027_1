@@ -28,6 +28,7 @@ from transformers import AutoConfig, AutoTokenizer
 from clean_text_stack import checked_lock
 from solve import load_data
 from validation_guard import group, sha
+import gpu_listwise_expert  # imports every training dependency without loading model weights
 
 root = Path(sys.argv[1])
 hf_home = Path(sys.argv[2])
