@@ -27,7 +27,7 @@ from validation_guard import bootstrap, group, sha, write_json
 VERTICALS = ("Goods", "Transport", "Realty", "Services")
 OUTER_SEED = 812
 OUTER_FOLDS = 5
-INNER_FOLDS = 4
+INNER_FOLDS = 3
 
 
 def f1_for(indices, vertical, truth, prediction, name):
