@@ -128,15 +128,32 @@ The final submission package must include:
 
 The final README must clearly distinguish the confirmed submitted Hybrid v6 score from any newer development-only estimate. Never describe a development estimate as a Stepik score.
 
-## 6. Next concrete task
+## 6. Current execution step — V38 Candidate-Level Meta-Ranker
 
-1. On the existing A100X instance only, confirm V37 has finished and preserve its report/log. Do not start or use the separate A800 instance.
-2. Run the new CPU-only candidate recall audit:
-   ```bash
-   bash run_candidate_recall_audit.sh
-   ```
-   It checks the A100X identity, validates the locked archive and expert manifests, then measures exact gold-span recall for the five frozen baseline maps + V33 + Hard Negative + V36 + the V34 OOF selected span. It reads development validation scores only, never masked/test score maps or audit truth.
-3. Inspect per-source marginal gold coverage and per-vertical recall. If gold spans are missing, fix candidate generation/coverage. If recall is already high, proceed to candidate-level OOF meta-features and ranking. Do not launch another encoder.
-4. Save the report and its hashes in DEVELOPMENT_LOG.md before beginning the next run.
+### Completed: candidate-pool audit
+- Locked development validation: 6,598 rows; 2,281 positive targets.
+- Exact gold-span union recall: 2,267/2,281 = 0.993862 (99.386%); 14 gold spans are absent.
+- Macro recall across Goods / Transport / Realty / Services: 0.990170.
+- Mean candidate count: 2.064 per dialogue.
+- V33 adds 15 newly covered gold targets. Hard Negative v1, V36 and the V34 OOF selected span add zero additional gold coverage.
+- Per-vertical recall: Goods 600/604 (0.993377), Transport 1,183/1,188 (0.995791), Realty 356/358 (0.994413), Services 128/131 (0.977099).
+- Audit output: /workspace/experiments/candidate_recall_v1; report hashes are recorded in DEVELOPMENT_LOG.md.
 
-The audit writes private missing-row IDs/labels locally to missing_gold_private.jsonl. Never commit that file. No new standalone encoder experiment until error analysis proves it is needed.
+### Now: train V38
+Run on the existing A100X instance only:
+```bash
+bash run_v38_candidate_meta_ranker.sh
+```
+
+V38 trains a candidate-level ranker on the union of the five baseline score maps, V33, Hard Negative v1 and V36. It uses explicit NONE options, CatBoostRanker(QuerySoftMax) with a weighted HGB fallback, five-fold StratifiedGroupKFold and seeds 812 / 1493 / 2027. V34 and V35 OOF predictions are comparison references only, never input features.
+
+Critical label rule: true NONE rows train the NONE option; positive rows train the exact gold span only when it exists in the candidate pool. The 14 positive rows with missing gold candidates are excluded from ranker fitting, not mislabeled as NONE. They remain in OOF evaluation.
+
+Outputs: /workspace/experiments/v38_candidate_meta_ranker_v1 (per-seed OOF predictions, seed-ensemble OOF prediction, paired group-bootstrap comparisons, three full-data models, masked-test answer and artifact manifest). Do not overwrite this directory or the log.
+
+### Promotion gate
+- Compare V38 grouped OOF macro-F1 and all four verticals against V34 baseline, V34 candidate and V35 nested selective predictions.
+- Inspect false prices, missed prices and exact-span errors.
+- Require stable improvement and review paired group-bootstrap 95% intervals.
+- Do not open audit truth or spend a Stepik attempt based only on the development point estimate.
+- Only after ranking results, analyze the 14 missing-gold cases to decide whether a narrow candidate-generation improvement is justified.
