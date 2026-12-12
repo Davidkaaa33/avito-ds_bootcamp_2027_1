@@ -2,12 +2,13 @@
 
 ## Текущая разработка
 
-Активная экспериментальная ветка: [`experiment/v35-unified-candidate-ranker`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/v35-unified-candidate-ranker).
+Активная экспериментальная ветка: [`experiment/v38-candidate-meta-ranker`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/v38-candidate-meta-ranker).
 
-- [Единый план разработки](DEVELOPMENT_PLAN.md) — фиксированная архитектура и критерии улучшения.
-- [Журнал экспериментов](DEVELOPMENT_LOG.md) — результаты, команды, хеши и решения; пополняется после каждого запуска.
-- [Чек-лист сдачи Stepik](STEPIK_SUBMISSION_CHECKLIST.md) — требования к репозиторию, запуску, answer.csv и описанию ошибок.
-- [Аудит candidate recall](candidate_recall_audit.py) и [A100X launcher](run_candidate_recall_audit.sh) — первый исполняемый этап текущего плана.
+- [План разработки](DEVELOPMENT_PLAN.md) и [журнал экспериментов](DEVELOPMENT_LOG.md).
+- [V38 Candidate-Level Meta-Ranker](V38_CANDIDATE_META_RANKER.md) — grouped OOF-обучение ранжировщика поверх восьми замороженных источников.
+- [Скрипт обучения](v38_candidate_meta_ranker.py) и [A100X launcher](run_v38_candidate_meta_ranker.sh).
+- [Аудит candidate recall](candidate_recall_audit.py) — завершён: 2267/2281 правильных цен присутствуют в пуле (99,386%).
+- [Чек-лист сдачи Stepik](STEPIK_SUBMISSION_CHECKLIST.md).
 
 Новые разработки являются экспериментальными. Подтверждённый результат Hybrid v6 ниже остаётся единственным заявленным результатом Stepik, пока новый вариант не пройдёт независимую проверку и отдельную отправку.
 
