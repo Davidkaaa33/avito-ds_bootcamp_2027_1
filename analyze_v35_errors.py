@@ -213,7 +213,8 @@ def main():
     digest = sha(archive)
     v34_report = json.loads((args.v34_dir / "report.json").read_text(encoding="utf-8"))
     v35_report = json.loads((args.v35_dir / "report.json").read_text(encoding="utf-8"))
-    if v34_report.get("development_sha256") != digest:
+    v34_digest = v34_report.get("development_sha256") or v34_report.get("provenance", {}).get("development")
+    if v34_digest != digest:
         raise ValueError("V34 development archive hash mismatch")
     if v35_report.get("development_sha256") != digest:
         raise ValueError("V35 development archive hash mismatch")
