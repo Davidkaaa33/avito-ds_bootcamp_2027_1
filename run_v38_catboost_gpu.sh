@@ -43,6 +43,8 @@ test -s "$V38_HGB/report.json"
 echo "0ea5b210465b7a33dbc15d1efbd3af284b34a7bfde2daed47fe08d7afed75d08  $V38_HGB/report.json" | sha256sum -c -
 sha256sum "$V38_HGB/report.md" "$V38_HGB/oof_ranker_ensemble.csv" \
   "$V38_HGB/answer_masked.csv" "$V38_HGB/artifact_manifest.json"
+echo "===== FULL HGB REFERENCE REPORT ====="
+cat "$V38_HGB/report.md"
 
 echo "===== NO OVERLAPPING V38 PROCESS ====="
 if pgrep -af '[p]ython.*v38_candidate_meta_ranker.py' >/dev/null; then
