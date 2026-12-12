@@ -63,9 +63,9 @@ def apply_policy(indices, policy, vertical, baseline, candidate, output):
 
 def nested_group_cv(old_data, new_data, rows, vertical, truth, groups, strata):
     n = len(rows)
-    baseline_oof = np.full(n, "NONE", dtype=object)
-    candidate_oof = np.full(n, "NONE", dtype=object)
-    selective_oof = np.full(n, "NONE", dtype=object)
+    baseline_oof = np.full(n, "__UNSET__", dtype=object)
+    candidate_oof = np.full(n, "__UNSET__", dtype=object)
+    selective_oof = np.full(n, "__UNSET__", dtype=object)
     fold_records = []
 
     outer = StratifiedGroupKFold(
@@ -79,8 +79,8 @@ def nested_group_cv(old_data, new_data, rows, vertical, truth, groups, strata):
             raise ValueError("Outer-fold group leakage")
 
         # Generate selector-training predictions without using outer-test rows.
-        inner_base = np.full(n, "NONE", dtype=object)
-        inner_candidate = np.full(n, "NONE", dtype=object)
+        inner_base = np.full(n, "__UNSET__", dtype=object)
+        inner_candidate = np.full(n, "__UNSET__", dtype=object)
         inner = StratifiedGroupKFold(
             n_splits=INNER_FOLDS,
             shuffle=True,
