@@ -85,3 +85,31 @@ Copy this block for each subsequent run:
 - GitHub code commits: `fb3a4709f093d5118f2ddca3c6a5e925795a5b18` (audit script), `adc1384d08b8f3eb872045d2bd578ebdb0bc0bb1` (no-overwrite guard), `5da0c00e9926d270e26448c36fd3f46326c4c996` (A100X-only launcher).
 - Runtime result: **pending execution**.
 - Decision: no new model training until candidate recall identifies whether the bottleneck is candidate generation or ranking.
+
+### 2026-12-13 — Candidate recall audit completed
+- Branch used for audit code: `experiment/v35-unified-candidate-ranker`; execution host: existing Vast A100X instance.
+- Locked development archive SHA-256: `f71ef5339de345eb39801cded805ffee4114de0cc709466cdcb7a60f27b0218e`.
+- Validation rows: 6,598; positive targets: 2,281.
+- Union exact gold-span recall: 2,267/2,281 = 0.993862341 (99.386%); missing gold spans: 14.
+- Macro vertical recall: 0.990170343; mean candidate count: 2.064261897.
+- Per vertical: Goods 600/604 (0.993377); Transport 1,183/1,188 (0.995791); Realty 356/358 (0.994413); Services 128/131 (0.977099).
+- Incremental gold coverage: V33 added 15 newly covered targets; Hard Negative v1, V36 listwise RoBERTa and V34 OOF selected span each added 0.
+- Audit outputs: `/workspace/experiments/candidate_recall_v1/`.
+- Report JSON SHA-256: `0da08920ef1a7697a38adf55465091492c978a3f8da08887850bf8d8dab62e42`.
+- Report Markdown SHA-256: `48950fb1beb0d64cace017e58aa0624014021212a067c4e064435eed6d5076a4`.
+- Run log SHA-256: `e7ecbd6ad5e5555b917677a4b84388734ac457383b997b860a6b69b3010dcbcb`.
+- V37 report was present on the A100X instance; SHA-256: `c0c484749cfda3807b8e2ed270ac01aa61c3be813a3c65f3154bc803e9681adf`. Its metric details have not yet been transcribed into this log.
+- Decision: candidate recall is sufficiently high to train the ranker now. Do not spend another run on a broad candidate audit.
+
+### 2026-12-13 — V38 Candidate-Level Meta-Ranker implementation
+- New branch: `experiment/v38-candidate-meta-ranker`, based on `experiment/v35-unified-candidate-ranker`; confirmed Hybrid v6 and `main` remain untouched.
+- Training script: `v38_candidate_meta_ranker.py`; launcher: `run_v38_candidate_meta_ranker.sh`; design: `V38_CANDIDATE_META_RANKER.md`.
+- Sources: five frozen baseline score maps + V33 counterfactual + Hard Negative v1 + V36 listwise RoBERTa.
+- Model: CatBoostRanker(QuerySoftMax), GPU requested with CPU fallback; weighted HistGradientBoosting fallback if CatBoost is unavailable.
+- Evaluation: five-fold StratifiedGroupKFold, seeds 812 / 1493 / 2027; candidate-vs-NONE margins averaged across seed-specific OOF models.
+- Leakage controls: V34/V35 predictions are references only, not features; exact chat_id alignment; normalized dialogue groups are disjoint; no masked/test labels are loaded.
+- Critical target handling: positive rows with a missing exact gold candidate are excluded from training, never mislabeled as NONE; true NONE rows train the NONE option.
+- Output target: `/workspace/experiments/v38_candidate_meta_ranker_v1/`; three final full-development models and masked-test predictions are saved locally, not committed.
+- Code commits: `90e09f9d11e55c575998306bafc953b1a5f147d6` (ranker), `7b40361778fe3f870b6b5b4d99ceb5d77f794771` (report formatting), `cbe3b847e11cc70a08afafaf55005e58356e38b2` (A100X launcher), `e21bf003d65b73ad9a7cf9ca1554a359d1312e27` (design), `71faec8547d0622ecd042fdbe8219e2870c5ae0f` (README), `6ca8d34aeb242bda43692078b10add8bdc7d5630` (plan).
+- Runtime result: **pending execution**.
+- Decision: train now; do not start another encoder experiment before reading V38 OOF results.
