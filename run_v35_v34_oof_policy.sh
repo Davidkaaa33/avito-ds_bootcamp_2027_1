@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PY="${PYTHON:-/venv/main/bin/python}"
+if [ -n "${PYTHON:-}" ]; then
+  PY="$PYTHON"
+elif [ -x /venv/main/bin/python ]; then
+  PY=/venv/main/bin/python
+else
+  PY="$(command -v python)"
+fi
 ROOT="${1:-/workspace/validation_lock}"
 V34="${2:-/workspace/experiments/v34_v33_hn1_blend_locked}"
 OUT="${3:-/workspace/experiments/v35_v34_oof_policy}"
