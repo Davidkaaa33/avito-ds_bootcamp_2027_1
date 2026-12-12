@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Use the image\x27s supported PyTorch environment even from a non-login shell.
+if [[ -f /venv/main/bin/activate ]]; then source /venv/main/bin/activate; fi
+
 LOCK="${LOCK:-/workspace/validation_lock}"
 export HF_HOME="${HF_HOME:-/workspace/hf_cache}"
 export HF_HUB_OFFLINE=1
