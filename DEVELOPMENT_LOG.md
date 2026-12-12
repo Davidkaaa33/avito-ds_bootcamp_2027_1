@@ -113,3 +113,27 @@ Copy this block for each subsequent run:
 - Code commits: `90e09f9d11e55c575998306bafc953b1a5f147d6` (ranker), `7b40361778fe3f870b6b5b4d99ceb5d77f794771` (report formatting), `cbe3b847e11cc70a08afafaf55005e58356e38b2` (A100X launcher), `e21bf003d65b73ad9a7cf9ca1554a359d1312e27` (design), `71faec8547d0622ecd042fdbe8219e2870c5ae0f` (README), `6ca8d34aeb242bda43692078b10add8bdc7d5630` (plan).
 - Runtime result: **pending execution**.
 - Decision: train now; do not start another encoder experiment before reading V38 OOF results.
+
+
+### 2026-12-13 — V38 weighted HGB fallback completed (inconclusive)
+- Source branch: `experiment/v38-candidate-meta-ranker`; branch head at controlled-rerun preparation: `1b8d263680655530ce730d6092f9d962266e3370`.
+- Runtime preflight reported `ModuleNotFoundError: No module named 'catboost'`; therefore this run used the weighted HistGradientBoosting fallback, not CatBoostRanker and not GPU ranking.
+- Output: `/workspace/experiments/v38_candidate_meta_ranker_v1`.
+- Report JSON SHA-256: `0ea5b210465b7a33dbc15d1efbd3af284b34a7bfde2daed47fe08d7afed75d08`.
+- Report Markdown SHA-256: `9ac01da4fea121224b61f8683ab0a29614296d3e57eb8c0558623c511ee80de5`.
+- Ensemble OOF prediction SHA-256: `a02b0393500b6b409205204e3b2c681f7fc33425f1f29ccdb1810019ab7fe01e`.
+- Masked answer SHA-256: `375c51e3f9ca733b30dd5452063064de26db1481188f81b73a9c06b7409983e8`.
+- Artifact manifest SHA-256: `13403a7341d6ac1356a3ccdd2b9b051148045adf48c61ce405af0794563bed5b`.
+- Run log SHA-256: `ac6363c4f079a4df0754fd13fe9c244e3b103b9234d97283136ea7adadf2142e`.
+- Paired group-bootstrap 95% delta intervals: vs V34 baseline `[-0.0196875713653745, 0.0034327238070317356]`; vs V34 candidate `[-0.01936544422376798, 0.0020846446596137092]`; vs V35 selective nested `[-0.02036537154955896, 0.0010111626740059744]`.
+- Exact macro-F1 and per-vertical values remain in the hash-pinned runtime `report.json` / `report.md`; they were not present in the terminal excerpt used to create this entry.
+- Decision: **do not promote and do not submit**. Every paired interval crosses zero and allows a material negative delta. Preserve this HGB run as an inconclusive/negative-control experiment.
+
+### 2026-12-13 — V38 strict CatBoost GPU comparison prepared
+- New controlled branch: `experiment/v38-catboost-gpu`, based on the V38 candidate-level architecture; original HGB output and original V38 branch are preserved.
+- Intended comparison: same locked archive, eight score sources, candidate features, explicit NONE logic, 5 grouped folds, seeds 812 / 1493 / 2027, 650 iterations, depth 6 and vertical weighting; only the ranker backend changes from HGB fallback to CatBoostRanker(QuerySoftMax).
+- Code commit: `4b4607ff4288977525a76dfe26616b1fabdda958`; strict A100X launcher commit: `a9444038bf598c79a56fc593f53384f6edfbcb15`; run protocol: `V38_CATBOOST_GPU.md`.
+- GPU path uses CatBoost Pool query IDs and per-object weights constant within each query, omits unsupported GPU `rsm` and NDCG settings, and has `--require-gpu` so it cannot silently fall back to CPU.
+- Launcher installs pinned `catboost==1.2.10`, runs a small QuerySoftMax GPU smoke test, then starts the full grouped OOF run only if the smoke test confirms GPU execution.
+- Planned output: `/workspace/experiments/v38_catboost_gpu_v1`; planned log: `/workspace/experiments/v38_catboost_gpu_v1.log`.
+- Runtime result: **pending user launch on A100X**. No improvement is claimed until the full OOF and paired bootstrap report is available.
