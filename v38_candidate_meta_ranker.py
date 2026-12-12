@@ -797,7 +797,7 @@ def main():
         "",
     ]
     report_md = out / "report.md"
-    report_md.write_text("\\n".join(lines), encoding="utf-8")
+    report_md.write_text("\n".join(lines), encoding="utf-8")
 
     output_files = [
         report_path, report_md, ensemble_oof_path, answer_path, text_copy,
