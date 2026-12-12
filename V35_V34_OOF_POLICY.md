@@ -11,7 +11,7 @@ Compare V34 baseline and candidate stacks, then test whether a per-vertical swit
 This version uses **nested grouped cross-validation**, not a selector trained on precomputed OOF predictions from folds that may have seen the outer holdout:
 
 1. Split the 6,598 development validation rows into five outer grouped folds.
-2. For each outer fold, generate fresh inner OOF predictions using only the outer training rows.
+2. For each outer fold, generate fresh inner OOF predictions (three folds) using only the outer training rows.
 3. Fit the per-vertical baseline/V34 selector on those inner OOF predictions.
 4. Fit both stacks on the complete outer training partition.
 5. Apply the selector to the untouched outer fold.
