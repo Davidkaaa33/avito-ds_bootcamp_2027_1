@@ -53,6 +53,7 @@ for f in \
     ls -lh "$f"
 done
 [[ ! -e "$OUT" ]] || { echo "Output already exists: $OUT"; exit 1; }
+[[ ! -e "$LOG" ]] || { echo "Log already exists: $LOG"; exit 1; }
 
 python -m py_compile candidate_recall_audit.py
 
