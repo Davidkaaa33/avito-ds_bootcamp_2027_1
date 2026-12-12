@@ -3,12 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-LOCK="\${LOCK:-/workspace/validation_lock}"
-export HF_HOME="\${HF_HOME:-/workspace/hf_cache}"
+LOCK="${LOCK:-/workspace/validation_lock}"
+export HF_HOME="${HF_HOME:-/workspace/hf_cache}"
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false
-MAX_STEPS="\${MAX_STEPS:-600}"
+MAX_STEPS="${MAX_STEPS:-600}"
 
 [[ -s "$LOCK/development.zip" ]] || { echo "Missing locked development.zip: $LOCK"; exit 1; }
 [[ -s "$LOCK/hard_negative_v1/ranker.pt" ]] || {
