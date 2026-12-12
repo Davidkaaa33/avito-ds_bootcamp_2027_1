@@ -1,6 +1,6 @@
-# Development log — V35 Unified Candidate-Level Ranker
+# Development log — V38 Candidate-Level Meta-Ranker
 
-This is the append-only experiment ledger for `experiment/v35-unified-candidate-ranker`. Add an entry for every run before starting the next one. Do not replace old entries.
+This is the append-only experiment ledger for `experiment/v38-candidate-meta-ranker`. Earlier V34–V37 entries are preserved as historical context. Add an entry for every run before starting the next one. Do not replace old entries.
 
 ## Project rules
 - Confirmed Stepik submission and `main` are immutable during experiments.
