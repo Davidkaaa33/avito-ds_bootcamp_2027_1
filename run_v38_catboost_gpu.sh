@@ -4,6 +4,19 @@ set -euo pipefail
 cd /workspace/avito-ds_bootcamp_2027_1
 source /venv/main/bin/activate
 
+echo "===== SOURCE REVISION ====="
+git branch --show-current
+git log -1 --oneline
+if [[ "$(git branch --show-current)" != "experiment/v38-catboost-gpu" ]]; then
+    echo "Wrong branch. Checkout experiment/v38-catboost-gpu first."
+    exit 2
+fi
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "Dirty worktree; preserve changes before running."
+    git status --short
+    exit 2
+fi
+
 ROOT=/workspace/validation_lock
 V33=/workspace/experiments/v33_synthetic_counterfactual
 HARD="$ROOT/hard_negative_v1"
@@ -32,8 +45,8 @@ sha256sum "$V38_HGB/report.md" "$V38_HGB/oof_ranker_ensemble.csv" \
   "$V38_HGB/answer_masked.csv" "$V38_HGB/artifact_manifest.json"
 
 echo "===== NO OVERLAPPING V38 PROCESS ====="
-if pgrep -af '[v]38_candidate_meta_ranker.py|[r]un_v38_catboost_gpu.sh' >/dev/null; then
-    pgrep -af '[v]38_candidate_meta_ranker.py|[r]un_v38_catboost_gpu.sh' || true
+if pgrep -af '[p]ython.*v38_candidate_meta_ranker.py' >/dev/null; then
+    pgrep -af '[p]ython.*v38_candidate_meta_ranker.py' || true
     echo "Another V38 process is active. Stop here."
     exit 2
 fi
@@ -120,6 +133,27 @@ python -u v38_candidate_meta_ranker.py \
     --task-type GPU \
     --require-gpu \
     2>&1 | tee "$LOG"
+
+echo "===== VERIFY EVERY FOLD USED CATBOOST GPU ====="
+python - <<'PY'
+import json
+from pathlib import Path
+
+report = json.loads(Path("/workspace/experiments/v38_catboost_gpu_v1/report.json").read_text())
+training = report["training"]
+assert training["backend_requested"] == "catboost", training
+assert training["task_type_requested"] == "GPU", training
+assert training["require_gpu"] is True, training
+assert training["backend_task_type_final"] == "GPU", training
+assert training["catboost_version"] == "1.2.10", training
+for seed in training["seeds"]:
+    seed_report = next(x for x in report["grouped_oof"]["seed_results"] if x["seed"] == seed)
+    backends = {fold["backend"] for fold in seed_report["folds"]}
+    assert backends == {"catboost_gpu"}, (seed, backends)
+for model in report["final_masked_inference"]["models"]:
+    assert model["backend"] == "catboost_gpu", model
+print("V38_CATBOOST_GPU_CONFIRMED")
+PY
 
 echo "===== CATBOOST GPU RESULT ====="
 cat "$OUT/report.md"
