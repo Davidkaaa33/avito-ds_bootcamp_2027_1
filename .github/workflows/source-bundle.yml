@@ -1,0 +1,23 @@
+name: validation-source-bundle
+
+on:
+  push:
+    branches:
+      - validation/repeated-train-cv
+  workflow_dispatch:
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: validation/repeated-train-cv
+      - name: Package repository source
+        run: git archive --format=zip --output=validation-source.zip HEAD
+      - name: Upload source bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-source
+          path: validation-source.zip
+          retention-days: 2
