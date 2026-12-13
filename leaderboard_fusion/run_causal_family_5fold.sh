@@ -27,7 +27,11 @@ test "$(git branch --show-current)" = "experiment/leaderboard-fusion-v1" || {
   echo "Wrong branch. Expected experiment/leaderboard-fusion-v1"; exit 2;
 }
 test -s "$ARCHIVE" || { echo "Missing locked archive: $ARCHIVE"; exit 2; }
-test ! -e "$MERGED" || { echo "Refusing to overwrite merged expert: $MERGED"; exit 2; }
+if [[ -s "$MERGED/artifact_manifest.json" ]]; then
+  echo "Merged expert already complete; preserving it: $MERGED"
+  exit 0
+fi
+test ! -e "$MERGED" || { echo "Merged expert directory exists but is incomplete: $MERGED"; exit 2; }
 
 python - <<'PY'
 import torch
