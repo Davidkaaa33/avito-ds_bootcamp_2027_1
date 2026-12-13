@@ -380,7 +380,6 @@ def train_adapter(model, tokenizer, rows, args, archive_sha):
         "lora_alpha": args.lora_alpha,
         "lora_dropout": args.lora_dropout,
         "target_modules": args.target_modules,
-        "train_max_seq_length": args.train_max_seq_length,
         "inference_max_context": args.inference_max_context,
         "max_new_tokens": args.max_new_tokens,
         "prompt_profile": args.prompt_profile,
