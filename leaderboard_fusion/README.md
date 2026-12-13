@@ -36,17 +36,17 @@ bash leaderboard_fusion/run_all_experts.sh
 ```
 
 The expert runner executes:
-1. Qwen3-14B BF16 LoRA (two epochs, train.csv only).
-2. Qwen3-8B five-fold QLoRA.
-3. Qwen2.5-7B-Instruct five-fold QLoRA.
-4. AvitoTech/avibe five-fold QLoRA.
-5. T-lite-it-1.0 five-fold QLoRA.
-6. RuModernBERT five-fold span QA.
-7. BGE-M3 five-fold span QA.
+1. Qwen3-14B BF16 LoRA (two epochs, 16,384-token context, reference prompt, train.csv only).\n2. Qwen3-4B-Instruct-2507 five-fold QLoRA with candidate-focused dialogue packing (train.csv-only folds).
+3. Qwen3-8B five-fold QLoRA.
+4. Qwen2.5-7B-Instruct five-fold QLoRA.
+5. AvitoTech/avibe five-fold QLoRA.
+6. T-lite-it-1.0 five-fold QLoRA.
+7. RuModernBERT five-fold span QA.
+8. BGE-M3 five-fold span QA.\n9. USER-bge-m3 five-fold span QA (4,096-token context).
 
 Each family is trained sequentially. Completed folds and merged expert directories are preserved. QLoRA folds checkpoint every 100 optimizer steps; encoder folds checkpoint after each epoch. Rerunning the launchers resumes or skips completed work.
 
-Verify all seven merged expert directories and SHA-256 manifests:
+Verify all nine merged expert directories and SHA-256 manifests:
 
 ```bash
 bash leaderboard_fusion/check_all_experts.sh
@@ -54,7 +54,7 @@ bash leaderboard_fusion/check_all_experts.sh
 
 ## Run the unified ensemble
 
-V39 requires all seven external experts by default:
+V39 requires all nine external experts by default:
 
 ```bash
 bash leaderboard_fusion/run_leaderboard_fusion_v1.sh
@@ -71,7 +71,7 @@ tail -f /workspace/experiments/leaderboard_fusion_v1.log
 
 ## Run the LightGBM alternative
 
-The LightGBM LambdaRank stack is evaluated separately with nested grouped cross-validation. It uses the same eight original and seven external candidate score maps, plus text/candidate features.
+The LightGBM LambdaRank stack is evaluated separately with nested grouped cross-validation. It uses the same eight original and nine external candidate score maps, plus text/candidate features.
 
 ```bash
 bash leaderboard_fusion/run_lightgbm_meta.sh
@@ -93,7 +93,7 @@ The encoder fold runner accepts the model, epoch count, batch size, accumulation
 
 ```bash
 bash leaderboard_fusion/run_encoder_family_5fold.sh rumodernbert deepvk/RuModernBERT-base 4 8 4 0.00003 1024
-bash leaderboard_fusion/run_encoder_family_5fold.sh bge_m3 BAAI/bge-m3 2 8 2 0.00002 768 --freeze-word-embeddings
+bash leaderboard_fusion/run_encoder_family_5fold.sh bge_m3 BAAI/bge-m3 2 8 2 0.00002 768 --freeze-word-embeddings\nbash leaderboard_fusion/run_encoder_family_5fold.sh user_bge_m3 deepvk/USER-bge-m3 2 4 4 0.00002 4096 --freeze-word-embeddings
 ```
 
 Do not rerun an already merged expert with changed hyperparameters under the same directory name. Use a new experiment name/output path so the previous result remains intact.
@@ -101,15 +101,15 @@ Do not rerun an already merged expert with changed hyperparameters under the sam
 ## GPU and storage requirements
 
 - Qwen3-14B uses BF16 full base weights with LoRA and requires at least 70 GiB VRAM in the launcher. A800 80GB and compatible A100 80GB devices are supported.
-- Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe and T-lite use NF4 4-bit QLoRA.
-- RuModernBERT and BGE-M3 use BF16 full fine-tuning.
+- Qwen3-4B, Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe and T-lite use NF4 4-bit QLoRA.
+- RuModernBERT, BGE-M3 and USER-bge-m3 use BF16 full fine-tuning.
 - The model cache is stored at /workspace/hf_cache.
 - All runs are sequential to avoid concurrent downloads and GPU memory contention.
 - Check free persistent disk before the first run; Qwen3-14B alone requires a large model cache. The launcher checks at least 45 GiB free workspace.
 
 ## Data and leakage controls
 
-The only archive used by the runners is /workspace/validation_lock/development.zip. Each expert trains on train.csv only and exports score maps for val.csv and test.csv. Five-fold experts use buyer-text group isolation and average candidate-level margins across folds. The Qwen3-14B adapter is trained on all train.csv rows and is used unchanged for both val/test scoring.
+The only archive used by the runners is /workspace/validation_lock/development.zip. Each expert trains on train.csv only and exports score maps for val.csv and test.csv. Five-fold experts use buyer-text group isolation and average candidate-level margins across folds. The Qwen3-14B adapter is trained on all train.csv rows and is used unchanged for both val/test scoring. Qwen3-4B and USER-bge-m3 fold experts train on four group-disjoint train partitions and average candidate-level margins across folds.
 
 All candidate strings remain exact substrings. The causal experts score each candidate against NONE. The extractive experts combine start/end span evidence with a price-presence head. The V39 and LightGBM meta-rankers add one explicit NONE option per dialogue.
 
