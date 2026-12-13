@@ -37,12 +37,14 @@ Keep the existing eight score-map sources:
 | Expert directory | Model | Training recipe | Why included |
 |---|---|---|---|
 | qwen3_14b_expert | Qwen/Qwen3-14B | BF16 LoRA, 2 epochs, 16,384-token context, reference prompt, train-only | Closer reproduction of the published recipe |
-| qwen3_4b_expert | Qwen/Qwen3-4B-Instruct-2507 | 5-fold QLoRA, 1 epoch/fold, candidate-focused prompt | Smaller independent Qwen family with candidate-aware context |\n| qwen3_8b_expert | Qwen/Qwen3-8B | 5-fold QLoRA, 1 epoch/fold | Strong independent generative family |
+| qwen3_4b_expert | Qwen/Qwen3-4B-Instruct-2507 | 5-fold QLoRA, 1 epoch/fold, candidate-focused prompt | Smaller independent Qwen family with candidate-aware context |
+| qwen3_8b_expert | Qwen/Qwen3-8B | 5-fold QLoRA, 1 epoch/fold | Strong independent generative family |
 | qwen25_7b_expert | Qwen/Qwen2.5-7B-Instruct | 5-fold QLoRA, 1 epoch/fold | Different Qwen generation and tokenization |
 | avibe_expert | AvitoTech/avibe | 5-fold QLoRA, 1 epoch/fold | Avito-domain adaptation |
 | tlite_expert | t-tech/T-lite-it-1.0 | 5-fold QLoRA, 1 epoch/fold | Complementary Russian instruction model |
 | rumodernbert_expert | deepvk/RuModernBERT-base | 5-fold span QA + presence head | Extractive encoder signal |
-| bge_m3_expert | BAAI/bge-m3 | 5-fold span QA + presence head | Multilingual encoder signal |\n| user_bge_m3_expert | deepvk/USER-bge-m3 | 5-fold span QA + presence head, 4,096-token context | Russian-focused semantic encoder |
+| bge_m3_expert | BAAI/bge-m3 | 5-fold span QA + presence head | Multilingual encoder signal |
+| user_bge_m3_expert | deepvk/USER-bge-m3 | 5-fold span QA + presence head, 4,096-token context | Russian-focused semantic encoder |
 
 The causal-LM experts export exact candidate log-likelihood margins against NONE, plus strict-generation diagnostics. The encoder experts export start/end span margins combined with a price-presence head. The five-fold experts train on four group-disjoint partitions of train.csv and average exact-candidate scores across folds.
 
