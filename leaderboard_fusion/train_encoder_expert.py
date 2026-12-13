@@ -633,6 +633,7 @@ def main():
             "fold": args.fold,
             "fold_count": args.folds,
             "seed": args.seed,
+            "trainer_sha256": sha(Path(__file__).resolve()),
             "method": "joint extractive start/end span QA + price-presence head",
         },
         "files": files,
