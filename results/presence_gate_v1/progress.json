@@ -1,0 +1,416 @@
+{
+  "812": {
+    "baseline": {
+      "macro_f1": 0.9070151950419791,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9578860445912469,
+          "P": 607,
+          "T": 604,
+          "C": 580
+        },
+        "Transport": {
+          "F1": 0.9493087557603687,
+          "P": 1199,
+          "T": 1188,
+          "C": 1133
+        },
+        "Realty": {
+          "F1": 0.908835904628331,
+          "P": 355,
+          "T": 358,
+          "C": 324
+        },
+        "Services": {
+          "F1": 0.8120300751879699,
+          "P": 135,
+          "T": 131,
+          "C": 108
+        }
+      }
+    },
+    "candidate": {
+      "macro_f1": 0.9046717642817586,
+      "verticals": {
+        "Goods": {
+          "F1": 0.956953642384106,
+          "P": 604,
+          "T": 604,
+          "C": 578
+        },
+        "Transport": {
+          "F1": 0.9497907949790795,
+          "P": 1202,
+          "T": 1188,
+          "C": 1135
+        },
+        "Realty": {
+          "F1": 0.9134078212290503,
+          "P": 358,
+          "T": 358,
+          "C": 327
+        },
+        "Services": {
+          "F1": 0.7985347985347986,
+          "P": 142,
+          "T": 131,
+          "C": 109
+        }
+      }
+    },
+    "delta": -0.0023434307602205884,
+    "settings": [
+      {
+        "use": {
+          "Goods": false,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": -0.5183102385222605,
+          "Transport": -0.24903717855868912,
+          "Realty": -0.40160597614782734,
+          "Services": -0.5682513770637485
+        }
+      },
+      {
+        "use": {
+          "Goods": false,
+          "Transport": false,
+          "Realty": false,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": -0.72507678877903,
+          "Transport": -1.0016154973719282,
+          "Realty": -0.7995571448091978,
+          "Services": -0.7856409738310812
+        }
+      },
+      {
+        "use": {
+          "Goods": true,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": 0.014889355956174133,
+          "Transport": -0.3791315804085603,
+          "Realty": -0.8304592980237084,
+          "Services": -0.6682207496891303
+        }
+      },
+      {
+        "use": {
+          "Goods": false,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": 0.36729176881075853,
+          "Transport": -0.7293363166963783,
+          "Realty": -1.083494764020004,
+          "Services": -1.0226162965237775
+        }
+      },
+      {
+        "use": {
+          "Goods": false,
+          "Transport": true,
+          "Realty": false,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": 0.8126577379312656,
+          "Transport": -0.3390731937832582,
+          "Realty": -0.26229518215682057,
+          "Services": -0.2120452557743795
+        }
+      }
+    ],
+    "paired_bootstrap": {
+      "draws": 5000,
+      "baseline_95": [
+        0.8907703563392111,
+        0.9219626525033798
+      ],
+      "candidate_95": [
+        0.8879556557597509,
+        0.920106367118925
+      ],
+      "paired_delta_95": [
+        -0.00935167233942932,
+        0.004801427559543546
+      ]
+    }
+  },
+  "1493": {
+    "baseline": {
+      "macro_f1": 0.90564931969574,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9578163771712159,
+          "P": 605,
+          "T": 604,
+          "C": 579
+        },
+        "Transport": {
+          "F1": 0.9501466275659824,
+          "P": 1199,
+          "T": 1188,
+          "C": 1134
+        },
+        "Realty": {
+          "F1": 0.9042253521126761,
+          "P": 352,
+          "T": 358,
+          "C": 321
+        },
+        "Services": {
+          "F1": 0.8104089219330854,
+          "P": 138,
+          "T": 131,
+          "C": 109
+        }
+      }
+    },
+    "candidate": {
+      "macro_f1": 0.9030192712105278,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9562345169281585,
+          "P": 607,
+          "T": 604,
+          "C": 579
+        },
+        "Transport": {
+          "F1": 0.9501466275659824,
+          "P": 1199,
+          "T": 1188,
+          "C": 1134
+        },
+        "Realty": {
+          "F1": 0.9042253521126761,
+          "P": 352,
+          "T": 358,
+          "C": 321
+        },
+        "Services": {
+          "F1": 0.8014705882352942,
+          "P": 141,
+          "T": 131,
+          "C": 109
+        }
+      }
+    },
+    "delta": -0.0026300484852121997,
+    "settings": [
+      {
+        "use": {
+          "Goods": true,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": -0.45334332196341254,
+          "Transport": -0.9142758581434818,
+          "Realty": -0.4568206642295943,
+          "Services": -0.8931715444181572
+        }
+      },
+      {
+        "use": {
+          "Goods": true,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": -0.0017194689569960397,
+          "Transport": -0.5813893512097882,
+          "Realty": -0.717175254425803,
+          "Services": -0.9982778816620821
+        }
+      },
+      {
+        "use": {
+          "Goods": false,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": 0.6609627976580797,
+          "Transport": -0.04620377625010408,
+          "Realty": -0.5397827404223811,
+          "Services": -0.9787364315454767
+        }
+      },
+      {
+        "use": {
+          "Goods": false,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": -0.22107442517743586,
+          "Transport": 0.24902363494721347,
+          "Realty": -0.24003419010189841,
+          "Services": -0.29280711092727785
+        }
+      },
+      {
+        "use": {
+          "Goods": false,
+          "Transport": false,
+          "Realty": false,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": -0.6849866756129044,
+          "Transport": -0.5243937479149704,
+          "Realty": -0.6070459495290601,
+          "Services": -0.0005962951934816996
+        }
+      }
+    ]
+  },
+  "2027": {
+    "baseline": {
+      "macro_f1": 0.9069198618900256,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9587458745874587,
+          "P": 608,
+          "T": 604,
+          "C": 581
+        },
+        "Transport": {
+          "F1": 0.9488255033557047,
+          "P": 1196,
+          "T": 1188,
+          "C": 1131
+        },
+        "Realty": {
+          "F1": 0.9080779944289693,
+          "P": 360,
+          "T": 358,
+          "C": 326
+        },
+        "Services": {
+          "F1": 0.8120300751879699,
+          "P": 135,
+          "T": 131,
+          "C": 108
+        }
+      }
+    },
+    "candidate": {
+      "macro_f1": 0.904644093687609,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9584717607973422,
+          "P": 600,
+          "T": 604,
+          "C": 577
+        },
+        "Transport": {
+          "F1": 0.9478553406223718,
+          "P": 1190,
+          "T": 1188,
+          "C": 1127
+        },
+        "Realty": {
+          "F1": 0.9078212290502793,
+          "P": 358,
+          "T": 358,
+          "C": 325
+        },
+        "Services": {
+          "F1": 0.8044280442804428,
+          "P": 140,
+          "T": 131,
+          "C": 109
+        }
+      }
+    },
+    "delta": -0.002275768202416595,
+    "settings": [
+      {
+        "use": {
+          "Goods": true,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": 0.0013762063590512241,
+          "Transport": -0.5499252754579235,
+          "Realty": -0.6384434240803216,
+          "Services": -0.9174591489914286
+        }
+      },
+      {
+        "use": {
+          "Goods": false,
+          "Transport": true,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": -0.7477756013905414,
+          "Transport": 0.2535568857927206,
+          "Realty": -0.3266773220677543,
+          "Services": -1.285533926960087
+        }
+      },
+      {
+        "use": {
+          "Goods": true,
+          "Transport": true,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": 0.81003712841101,
+          "Transport": 0.30910513788850225,
+          "Realty": -0.4829338345441747,
+          "Services": -0.441995335234087
+        }
+      },
+      {
+        "use": {
+          "Goods": true,
+          "Transport": false,
+          "Realty": false,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": 0.18988479269906078,
+          "Transport": -1.0587050638312805,
+          "Realty": -0.8130062456803884,
+          "Services": -0.1919259642067812
+        }
+      },
+      {
+        "use": {
+          "Goods": true,
+          "Transport": false,
+          "Realty": true,
+          "Services": true
+        },
+        "cutoffs": {
+          "Goods": 0.3676026448365909,
+          "Transport": -0.9418244661178822,
+          "Realty": -0.5528023931999515,
+          "Services": -1.055554324767463
+        }
+      }
+    ]
+  }
+}

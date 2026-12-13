@@ -1,0 +1,614 @@
+{
+  "development_sha256": "f71ef5339de345eb39801cded805ffee4114de0cc709466cdcb7a60f27b0218e",
+  "rows": {
+    "train_origin_outer_oof": 2982,
+    "train_origin_transport": 899,
+    "legacy_val_eval": 3616,
+    "legacy_val_transport": 1429,
+    "excluded_overlapping_groups": 0
+  },
+  "method": {
+    "control": "V21 macro-balanced CatBoostRanker(QuerySoftMax), retrained with the same outer/inner splits",
+    "specialist": "three-seed CatBoostRanker(QuerySoftMax) ensemble trained only on Transport dialogues",
+    "specialist_seeds": [
+      2027,
+      2028,
+      2029
+    ],
+    "specialist_aggregation": "mean raw decision_function across seeds",
+    "specialist_group_weight": "equal weight for every Transport dialogue",
+    "replacement_policy": "always use the Transport specialist on Transport; use V21 unchanged on Goods, Realty, and Services",
+    "threshold_calibration": "positive-only F1; exclude rows whose candidate is NONE; maximize 2*TP/(selected positive candidates + true positive targets)",
+    "none_true_negatives_counted_in_threshold_fit": false,
+    "outer_folds": 5,
+    "inner_folds": 3,
+    "catboost_iterations": 600,
+    "catboost_depth": 6,
+    "catboost_threads": 4,
+    "v21_vertical_weight_power": 0.5,
+    "outer_fold_reports": [
+      {
+        "fold": 1,
+        "fit_rows": 2386,
+        "hold_rows": 596,
+        "transport_fit_rows": 719,
+        "transport_hold_rows": 180,
+        "candidate_control": {
+          "macro_f1": 0.9097841771754814,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9739130434782609,
+              "P": 57,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9444444444444444,
+              "P": 91,
+              "T": 89,
+              "C": 85
+            },
+            "Realty": {
+              "F1": 0.935064935064935,
+              "P": 37,
+              "T": 40,
+              "C": 36
+            },
+            "Services": {
+              "F1": 0.7857142857142857,
+              "P": 12,
+              "T": 16,
+              "C": 11
+            }
+          }
+        },
+        "transport_specialist_on_transport": {
+          "F1": 0.9333333333333333,
+          "P": 91,
+          "T": 89,
+          "C": 84
+        },
+        "hybrid": {
+          "macro_f1": 0.9070063993977037,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9739130434782609,
+              "P": 57,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9333333333333333,
+              "P": 91,
+              "T": 89,
+              "C": 84
+            },
+            "Realty": {
+              "F1": 0.935064935064935,
+              "P": 37,
+              "T": 40,
+              "C": 36
+            },
+            "Services": {
+              "F1": 0.7857142857142857,
+              "P": 12,
+              "T": 16,
+              "C": 11
+            }
+          }
+        },
+        "hybrid_delta_vs_v21": -0.002777777777777768,
+        "transport_delta_f1": -0.011111111111111072
+      },
+      {
+        "fold": 2,
+        "fit_rows": 2385,
+        "hold_rows": 597,
+        "transport_fit_rows": 719,
+        "transport_hold_rows": 180,
+        "candidate_control": {
+          "macro_f1": 0.9068505492351421,
+          "verticals": {
+            "Goods": {
+              "F1": 1.0,
+              "P": 58,
+              "T": 58,
+              "C": 58
+            },
+            "Transport": {
+              "F1": 0.9162011173184358,
+              "P": 90,
+              "T": 89,
+              "C": 82
+            },
+            "Realty": {
+              "F1": 0.9743589743589743,
+              "P": 38,
+              "T": 40,
+              "C": 38
+            },
+            "Services": {
+              "F1": 0.7368421052631579,
+              "P": 21,
+              "T": 17,
+              "C": 14
+            }
+          }
+        },
+        "transport_specialist_on_transport": {
+          "F1": 0.9502762430939227,
+          "P": 92,
+          "T": 89,
+          "C": 86
+        },
+        "hybrid": {
+          "macro_f1": 0.9153693306790137,
+          "verticals": {
+            "Goods": {
+              "F1": 1.0,
+              "P": 58,
+              "T": 58,
+              "C": 58
+            },
+            "Transport": {
+              "F1": 0.9502762430939227,
+              "P": 92,
+              "T": 89,
+              "C": 86
+            },
+            "Realty": {
+              "F1": 0.9743589743589743,
+              "P": 38,
+              "T": 40,
+              "C": 38
+            },
+            "Services": {
+              "F1": 0.7368421052631579,
+              "P": 21,
+              "T": 17,
+              "C": 14
+            }
+          }
+        },
+        "hybrid_delta_vs_v21": 0.008518781443871637,
+        "transport_delta_f1": 0.03407512577548688
+      },
+      {
+        "fold": 3,
+        "fit_rows": 2385,
+        "hold_rows": 597,
+        "transport_fit_rows": 719,
+        "transport_hold_rows": 180,
+        "candidate_control": {
+          "macro_f1": 0.8976718515399431,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9655172413793104,
+              "P": 58,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9325842696629213,
+              "P": 89,
+              "T": 89,
+              "C": 83
+            },
+            "Realty": {
+              "F1": 0.8354430379746836,
+              "P": 39,
+              "T": 40,
+              "C": 33
+            },
+            "Services": {
+              "F1": 0.8571428571428571,
+              "P": 18,
+              "T": 17,
+              "C": 15
+            }
+          }
+        },
+        "transport_specialist_on_transport": {
+          "F1": 0.9325842696629213,
+          "P": 89,
+          "T": 89,
+          "C": 83
+        },
+        "hybrid": {
+          "macro_f1": 0.8976718515399431,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9655172413793104,
+              "P": 58,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9325842696629213,
+              "P": 89,
+              "T": 89,
+              "C": 83
+            },
+            "Realty": {
+              "F1": 0.8354430379746836,
+              "P": 39,
+              "T": 40,
+              "C": 33
+            },
+            "Services": {
+              "F1": 0.8571428571428571,
+              "P": 18,
+              "T": 17,
+              "C": 15
+            }
+          }
+        },
+        "hybrid_delta_vs_v21": 0.0,
+        "transport_delta_f1": 0.0
+      },
+      {
+        "fold": 4,
+        "fit_rows": 2386,
+        "hold_rows": 596,
+        "transport_fit_rows": 719,
+        "transport_hold_rows": 180,
+        "candidate_control": {
+          "macro_f1": 0.8747343342931577,
+          "verticals": {
+            "Goods": {
+              "F1": 0.8717948717948718,
+              "P": 59,
+              "T": 58,
+              "C": 51
+            },
+            "Transport": {
+              "F1": 0.9318181818181818,
+              "P": 87,
+              "T": 89,
+              "C": 82
+            },
+            "Realty": {
+              "F1": 0.8717948717948718,
+              "P": 38,
+              "T": 40,
+              "C": 34
+            },
+            "Services": {
+              "F1": 0.8235294117647058,
+              "P": 17,
+              "T": 17,
+              "C": 14
+            }
+          }
+        },
+        "transport_specialist_on_transport": {
+          "F1": 0.9545454545454546,
+          "P": 87,
+          "T": 89,
+          "C": 84
+        },
+        "hybrid": {
+          "macro_f1": 0.8804161524749761,
+          "verticals": {
+            "Goods": {
+              "F1": 0.8717948717948718,
+              "P": 59,
+              "T": 58,
+              "C": 51
+            },
+            "Transport": {
+              "F1": 0.9545454545454546,
+              "P": 87,
+              "T": 89,
+              "C": 84
+            },
+            "Realty": {
+              "F1": 0.8717948717948718,
+              "P": 38,
+              "T": 40,
+              "C": 34
+            },
+            "Services": {
+              "F1": 0.8235294117647058,
+              "P": 17,
+              "T": 17,
+              "C": 14
+            }
+          }
+        },
+        "hybrid_delta_vs_v21": 0.005681818181818343,
+        "transport_delta_f1": 0.022727272727272818
+      },
+      {
+        "fold": 5,
+        "fit_rows": 2386,
+        "hold_rows": 596,
+        "transport_fit_rows": 720,
+        "transport_hold_rows": 179,
+        "candidate_control": {
+          "macro_f1": 0.9056901513041864,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9649122807017544,
+              "P": 57,
+              "T": 57,
+              "C": 55
+            },
+            "Transport": {
+              "F1": 0.9047619047619048,
+              "P": 80,
+              "T": 88,
+              "C": 76
+            },
+            "Realty": {
+              "F1": 0.8641975308641975,
+              "P": 40,
+              "T": 41,
+              "C": 35
+            },
+            "Services": {
+              "F1": 0.8888888888888888,
+              "P": 19,
+              "T": 17,
+              "C": 16
+            }
+          }
+        },
+        "transport_specialist_on_transport": {
+          "F1": 0.9239766081871345,
+          "P": 83,
+          "T": 88,
+          "C": 79
+        },
+        "hybrid": {
+          "macro_f1": 0.9104938271604938,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9649122807017544,
+              "P": 57,
+              "T": 57,
+              "C": 55
+            },
+            "Transport": {
+              "F1": 0.9239766081871345,
+              "P": 83,
+              "T": 88,
+              "C": 79
+            },
+            "Realty": {
+              "F1": 0.8641975308641975,
+              "P": 40,
+              "T": 41,
+              "C": 35
+            },
+            "Services": {
+              "F1": 0.8888888888888888,
+              "P": 19,
+              "T": 17,
+              "C": 16
+            }
+          }
+        },
+        "hybrid_delta_vs_v21": 0.004803675856307366,
+        "transport_delta_f1": 0.019214703425229684
+      }
+    ],
+    "thresholds": {
+      "candidate": {
+        "Goods": 0.17912811782273197,
+        "Transport": 0.11408127432393766,
+        "Realty": 0.2444363892800544,
+        "Services": 0.1767904385669783
+      },
+      "transport_specialist": {
+        "Goods": Infinity,
+        "Transport": 0.07416324957154297,
+        "Realty": Infinity,
+        "Services": Infinity
+      }
+    },
+    "description": "Fully nested grouped evaluation with a three-seed Transport ensemble and positive-only F1 threshold calibration. For each outer holdout, V21 and Transport-specialist thresholds are fitted from inner group-disjoint OOF predictions on outer training rows only. Both models are then refit on the complete outer training partition and scored on the untouched outer holdout."
+  },
+  "nested_outer_oof": {
+    "v21_candidate": {
+      "macro_f1": 0.8989063139745483,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9550173010380623,
+          "P": 289,
+          "T": 289,
+          "C": 276
+        },
+        "Transport": {
+          "F1": 0.9262202043132803,
+          "P": 437,
+          "T": 444,
+          "C": 408
+        },
+        "Realty": {
+          "F1": 0.8956743002544529,
+          "P": 192,
+          "T": 201,
+          "C": 176
+        },
+        "Services": {
+          "F1": 0.8187134502923976,
+          "P": 87,
+          "T": 84,
+          "C": 70
+        }
+      }
+    },
+    "transport_specialist_on_transport": {
+      "F1": 0.9390519187358917,
+      "P": 442,
+      "T": 444,
+      "C": 416
+    },
+    "hybrid": {
+      "macro_f1": 0.9021142425802011,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9550173010380623,
+          "P": 289,
+          "T": 289,
+          "C": 276
+        },
+        "Transport": {
+          "F1": 0.9390519187358917,
+          "P": 442,
+          "T": 444,
+          "C": 416
+        },
+        "Realty": {
+          "F1": 0.8956743002544529,
+          "P": 192,
+          "T": 201,
+          "C": 176
+        },
+        "Services": {
+          "F1": 0.8187134502923976,
+          "P": 87,
+          "T": 84,
+          "C": 70
+        }
+      }
+    },
+    "hybrid_delta_vs_v21": 0.0032079286056527767,
+    "transport_delta_f1": 0.012831714422611329,
+    "paired_group_bootstrap_vs_v21": {
+      "draws": 5000,
+      "baseline_95": [
+        0.87628588018542,
+        0.9193614396107159
+      ],
+      "candidate_95": [
+        0.8795984608650788,
+        0.92210691361553
+      ],
+      "paired_delta_95": [
+        -0.0004720551830338759,
+        0.0070100880697254436
+      ]
+    },
+    "transport_paired_group_bootstrap": {
+      "draws": 5000,
+      "baseline_transport_f1_95": [
+        0.9044010308657074,
+        0.9466834549839367
+      ],
+      "specialist_transport_f1_95": [
+        0.9193895849555226,
+        0.9572254335260115
+      ],
+      "paired_transport_delta_95": [
+        -0.0011457629679732155,
+        0.027693758381398145
+      ]
+    }
+  },
+  "legacy_val": {
+    "v21_candidate": {
+      "macro_f1": 0.9064383696247942,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9667194928684627,
+          "P": 316,
+          "T": 315,
+          "C": 305
+        },
+        "Transport": {
+          "F1": 0.9532710280373832,
+          "P": 754,
+          "T": 744,
+          "C": 714
+        },
+        "Realty": {
+          "F1": 0.896774193548387,
+          "P": 153,
+          "T": 157,
+          "C": 139
+        },
+        "Services": {
+          "F1": 0.8089887640449438,
+          "P": 42,
+          "T": 47,
+          "C": 36
+        }
+      }
+    },
+    "transport_specialist_on_transport": {
+      "F1": 0.9528865295288653,
+      "P": 763,
+      "T": 744,
+      "C": 718
+    },
+    "hybrid": {
+      "macro_f1": 0.9063422449976648,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9667194928684627,
+          "P": 316,
+          "T": 315,
+          "C": 305
+        },
+        "Transport": {
+          "F1": 0.9528865295288653,
+          "P": 763,
+          "T": 744,
+          "C": 718
+        },
+        "Realty": {
+          "F1": 0.896774193548387,
+          "P": 153,
+          "T": 157,
+          "C": 139
+        },
+        "Services": {
+          "F1": 0.8089887640449438,
+          "P": 42,
+          "T": 47,
+          "C": 36
+        }
+      }
+    },
+    "hybrid_delta_vs_v21": -9.612462712937919e-05,
+    "transport_delta_f1": -0.00038449850851784984,
+    "paired_group_bootstrap_vs_v21": {
+      "draws": 5000,
+      "baseline_95": [
+        0.8781413777761299,
+        0.9316008926767418
+      ],
+      "candidate_95": [
+        0.8779584044565528,
+        0.9313167929549074
+      ],
+      "paired_delta_95": [
+        -0.002330552920617146,
+        0.002307683529652193
+      ]
+    },
+    "transport_paired_group_bootstrap": {
+      "draws": 5000,
+      "baseline_transport_f1_95": [
+        0.9398391880263077,
+        0.9660792723593129
+      ],
+      "specialist_transport_f1_95": [
+        0.9393713513463819,
+        0.9653369054085708
+      ],
+      "paired_transport_delta_95": [
+        -0.009713674139084263,
+        0.00892658760769265
+      ]
+    },
+    "hybrid_v6_aggregate_reference": {
+      "macro_f1": 0.90212462635,
+      "delta_vs_v6_aggregate": 0.004217618647664789,
+      "note": "Aggregate reference only; exact V6 row-level predictions are unavailable."
+    }
+  },
+  "warning": "Development-only nested source-transfer evaluation. The nested outer OOF estimate is primary. legacy_val is a separate development evaluation, not the locked audit and not a guarantee of Stepik improvement. Do not submit based only on this report."
+}

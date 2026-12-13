@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v20_querysoftmax_none_ranker.py", line 797, in <module>
+    main()
+    ~~~~^^
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v20_querysoftmax_none_ranker.py", line 369, in main
+    candidate_data = add_none_candidates(
+        features(val, score_sets, text_model), val, len(score_sets)
+    )
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v20_querysoftmax_none_ranker.py", line 63, in add_none_candidates
+    raise ValueError(
+        f"Unexpected diverse feature shape {x.shape}; expected (*, {feature_count})"
+    )
+ValueError: Unexpected diverse feature shape (13620, 54); expected (*, 53)

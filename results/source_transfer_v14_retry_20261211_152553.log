@@ -1,0 +1,16 @@
+SOURCE_TRANSFER_ROWS {'train_origin_fit': 2982, 'legacy_val_eval': 3616, 'excluded_overlapping_groups': 0}
+BASELINE 0.901417695
+CANDIDATE 0.906304032
+DELTA +0.004886
+PAIRED_95 [-0.0024891807778257917, 0.014978721729012589]
+V6 0.902124626 CANDIDATE_MINUS_V6 +0.004179
+TOP_POLICIES
+['Realty', 'Services'] 0.907750775 vs_base=+0.006333 vs_v6=+0.005626
+['Realty', 'Services', 'Transport'] 0.907127720 vs_base=+0.005710 vs_v6=+0.005003
+['Goods', 'Realty', 'Services'] 0.906927087 vs_base=+0.005509 vs_v6=+0.004802
+['Goods', 'Realty', 'Services', 'Transport'] 0.906304032 vs_base=+0.004886 vs_v6=+0.004179
+['Services'] 0.904974466 vs_base=+0.003557 vs_v6=+0.002850
+['Services', 'Transport'] 0.904351411 vs_base=+0.002934 vs_v6=+0.002227
+['Realty'] 0.904194003 vs_base=+0.002776 vs_v6=+0.002069
+['Goods', 'Services'] 0.904150778 vs_base=+0.002733 vs_v6=+0.002026
+REPORT /Users/davidkaaa/avito-ensemble-lab-v1/results/source_transfer_v14_retry_20261211_152553/report.json

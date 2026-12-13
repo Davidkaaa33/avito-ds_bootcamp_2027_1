@@ -1,0 +1,524 @@
+{
+  "development_sha256": "f71ef5339de345eb39801cded805ffee4114de0cc709466cdcb7a60f27b0218e",
+  "rows": {
+    "train_origin_fit": 2982,
+    "legacy_val_eval": 3616
+  },
+  "baseline_five_expert": {
+    "macro_f1": 0.9014176946585416,
+    "verticals": {
+      "Goods": {
+        "F1": 0.9605055292259084,
+        "P": 318,
+        "T": 315,
+        "C": 304
+      },
+      "Transport": {
+        "F1": 0.9572192513368984,
+        "P": 752,
+        "T": 744,
+        "C": 716
+      },
+      "Realty": {
+        "F1": 0.9114754098360656,
+        "P": 148,
+        "T": 157,
+        "C": 139
+      },
+      "Services": {
+        "F1": 0.7764705882352941,
+        "P": 38,
+        "T": 47,
+        "C": 33
+      }
+    }
+  },
+  "candidate_diverse_stack": {
+    "macro_f1": 0.9063040316877234,
+    "verticals": {
+      "Goods": {
+        "F1": 0.9572107765451664,
+        "P": 316,
+        "T": 315,
+        "C": 302
+      },
+      "Transport": {
+        "F1": 0.9547270306258322,
+        "P": 758,
+        "T": 744,
+        "C": 717
+      },
+      "Realty": {
+        "F1": 0.9225806451612903,
+        "P": 153,
+        "T": 157,
+        "C": 143
+      },
+      "Services": {
+        "F1": 0.7906976744186046,
+        "P": 39,
+        "T": 47,
+        "C": 34
+      }
+    }
+  },
+  "paired_bootstrap_candidate_vs_five_expert": {
+    "draws": 5000,
+    "baseline_95": [
+      0.8707767839953222,
+      0.9270845200501442
+    ],
+    "candidate_95": [
+      0.8764140647204137,
+      0.9311444374915885
+    ],
+    "paired_delta_95": [
+      -0.0024891807778257917,
+      0.014978721729012589
+    ]
+  },
+  "hybrid_v6_aggregate_reference": {
+    "verticals": {
+      "Goods": 0.9379968203,
+      "Transport": 0.9445178336,
+      "Realty": 0.9096573209,
+      "Services": 0.8163265306
+    },
+    "macro_f1": 0.90212462635,
+    "note": "Aggregate reference only; exact v6 row-level validation predictions are unavailable, so no paired v6 bootstrap is possible."
+  },
+  "routing_policies": [
+    {
+      "candidate_verticals": [
+        "Realty",
+        "Services"
+      ],
+      "macro_f1": 0.9077507750356755,
+      "delta_vs_five_expert": 0.006333080377133871,
+      "delta_vs_v6_aggregate": 0.005626148685675458,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "delta_vs_v6": 0.022508708925908394
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "delta_vs_v6": 0.01270141773689848
+        },
+        "Realty": {
+          "F1": 0.9225806451612903,
+          "delta_vs_v6": 0.012923324261290392
+        },
+        "Services": {
+          "F1": 0.7906976744186046,
+          "delta_vs_v6": -0.025628856181395432
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Realty",
+        "Services",
+        "Transport"
+      ],
+      "macro_f1": 0.907127719857909,
+      "delta_vs_five_expert": 0.005710025199367363,
+      "delta_vs_v6_aggregate": 0.005003093507908951,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "delta_vs_v6": 0.022508708925908394
+        },
+        "Transport": {
+          "F1": 0.9547270306258322,
+          "delta_vs_v6": 0.010209197025832228
+        },
+        "Realty": {
+          "F1": 0.9225806451612903,
+          "delta_vs_v6": 0.012923324261290392
+        },
+        "Services": {
+          "F1": 0.7906976744186046,
+          "delta_vs_v6": -0.025628856181395432
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Goods",
+        "Realty",
+        "Services"
+      ],
+      "macro_f1": 0.9069270868654901,
+      "delta_vs_five_expert": 0.00550939220694846,
+      "delta_vs_v6_aggregate": 0.004802460515490048,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9572107765451664,
+          "delta_vs_v6": 0.01921395624516642
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "delta_vs_v6": 0.01270141773689848
+        },
+        "Realty": {
+          "F1": 0.9225806451612903,
+          "delta_vs_v6": 0.012923324261290392
+        },
+        "Services": {
+          "F1": 0.7906976744186046,
+          "delta_vs_v6": -0.025628856181395432
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Goods",
+        "Realty",
+        "Services",
+        "Transport"
+      ],
+      "macro_f1": 0.9063040316877234,
+      "delta_vs_five_expert": 0.004886337029181842,
+      "delta_vs_v6_aggregate": 0.00417940533772343,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9572107765451664,
+          "delta_vs_v6": 0.01921395624516642
+        },
+        "Transport": {
+          "F1": 0.9547270306258322,
+          "delta_vs_v6": 0.010209197025832228
+        },
+        "Realty": {
+          "F1": 0.9225806451612903,
+          "delta_vs_v6": 0.012923324261290392
+        },
+        "Services": {
+          "F1": 0.7906976744186046,
+          "delta_vs_v6": -0.025628856181395432
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Services"
+      ],
+      "macro_f1": 0.9049744662043693,
+      "delta_vs_five_expert": 0.003556771545827675,
+      "delta_vs_v6_aggregate": 0.0028498398543692627,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "delta_vs_v6": 0.022508708925908394
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "delta_vs_v6": 0.01270141773689848
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "delta_vs_v6": 0.0018180889360656094
+        },
+        "Services": {
+          "F1": 0.7906976744186046,
+          "delta_vs_v6": -0.025628856181395432
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Services",
+        "Transport"
+      ],
+      "macro_f1": 0.9043514110266028,
+      "delta_vs_five_expert": 0.0029337163680611678,
+      "delta_vs_v6_aggregate": 0.0022267846766027555,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "delta_vs_v6": 0.022508708925908394
+        },
+        "Transport": {
+          "F1": 0.9547270306258322,
+          "delta_vs_v6": 0.010209197025832228
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "delta_vs_v6": 0.0018180889360656094
+        },
+        "Services": {
+          "F1": 0.7906976744186046,
+          "delta_vs_v6": -0.025628856181395432
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Realty"
+      ],
+      "macro_f1": 0.9041940034898478,
+      "delta_vs_five_expert": 0.0027763088313061957,
+      "delta_vs_v6_aggregate": 0.0020693771398477834,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "delta_vs_v6": 0.022508708925908394
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "delta_vs_v6": 0.01270141773689848
+        },
+        "Realty": {
+          "F1": 0.9225806451612903,
+          "delta_vs_v6": 0.012923324261290392
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "delta_vs_v6": -0.03985594236470591
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Goods",
+        "Services"
+      ],
+      "macro_f1": 0.9041507780341839,
+      "delta_vs_five_expert": 0.0027330833756422646,
+      "delta_vs_v6_aggregate": 0.0020261516841838523,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9572107765451664,
+          "delta_vs_v6": 0.01921395624516642
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "delta_vs_v6": 0.01270141773689848
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "delta_vs_v6": 0.0018180889360656094
+        },
+        "Services": {
+          "F1": 0.7906976744186046,
+          "delta_vs_v6": -0.025628856181395432
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Realty",
+        "Transport"
+      ],
+      "macro_f1": 0.9035709483120813,
+      "delta_vs_five_expert": 0.0021532536535396885,
+      "delta_vs_v6_aggregate": 0.0014463219620812762,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "delta_vs_v6": 0.022508708925908394
+        },
+        "Transport": {
+          "F1": 0.9547270306258322,
+          "delta_vs_v6": 0.010209197025832228
+        },
+        "Realty": {
+          "F1": 0.9225806451612903,
+          "delta_vs_v6": 0.012923324261290392
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "delta_vs_v6": -0.03985594236470591
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Goods",
+        "Services",
+        "Transport"
+      ],
+      "macro_f1": 0.9035277228564172,
+      "delta_vs_five_expert": 0.0021100281978756463,
+      "delta_vs_v6_aggregate": 0.001403096506417234,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9572107765451664,
+          "delta_vs_v6": 0.01921395624516642
+        },
+        "Transport": {
+          "F1": 0.9547270306258322,
+          "delta_vs_v6": 0.010209197025832228
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "delta_vs_v6": 0.0018180889360656094
+        },
+        "Services": {
+          "F1": 0.7906976744186046,
+          "delta_vs_v6": -0.025628856181395432
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Goods",
+        "Realty"
+      ],
+      "macro_f1": 0.9033703153196624,
+      "delta_vs_five_expert": 0.0019526206611207853,
+      "delta_vs_v6_aggregate": 0.001245688969662373,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9572107765451664,
+          "delta_vs_v6": 0.01921395624516642
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "delta_vs_v6": 0.01270141773689848
+        },
+        "Realty": {
+          "F1": 0.9225806451612903,
+          "delta_vs_v6": 0.012923324261290392
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "delta_vs_v6": -0.03985594236470591
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Goods",
+        "Realty",
+        "Transport"
+      ],
+      "macro_f1": 0.9027472601418958,
+      "delta_vs_five_expert": 0.001329565483354167,
+      "delta_vs_v6_aggregate": 0.0006226337918957547,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9572107765451664,
+          "delta_vs_v6": 0.01921395624516642
+        },
+        "Transport": {
+          "F1": 0.9547270306258322,
+          "delta_vs_v6": 0.010209197025832228
+        },
+        "Realty": {
+          "F1": 0.9225806451612903,
+          "delta_vs_v6": 0.012923324261290392
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "delta_vs_v6": -0.03985594236470591
+        }
+      }
+    },
+    {
+      "candidate_verticals": [],
+      "macro_f1": 0.9014176946585416,
+      "delta_vs_five_expert": 0.0,
+      "delta_vs_v6_aggregate": -0.0007069316914584123,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "delta_vs_v6": 0.022508708925908394
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "delta_vs_v6": 0.01270141773689848
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "delta_vs_v6": 0.0018180889360656094
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "delta_vs_v6": -0.03985594236470591
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Transport"
+      ],
+      "macro_f1": 0.9007946394807751,
+      "delta_vs_five_expert": -0.0006230551777665072,
+      "delta_vs_v6_aggregate": -0.0013299868692249195,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "delta_vs_v6": 0.022508708925908394
+        },
+        "Transport": {
+          "F1": 0.9547270306258322,
+          "delta_vs_v6": 0.010209197025832228
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "delta_vs_v6": 0.0018180889360656094
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "delta_vs_v6": -0.03985594236470591
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Goods"
+      ],
+      "macro_f1": 0.9005940064883562,
+      "delta_vs_five_expert": -0.0008236881701854104,
+      "delta_vs_v6_aggregate": -0.0015306198616438227,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9572107765451664,
+          "delta_vs_v6": 0.01921395624516642
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "delta_vs_v6": 0.01270141773689848
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "delta_vs_v6": 0.0018180889360656094
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "delta_vs_v6": -0.03985594236470591
+        }
+      }
+    },
+    {
+      "candidate_verticals": [
+        "Goods",
+        "Transport"
+      ],
+      "macro_f1": 0.8999709513105896,
+      "delta_vs_five_expert": -0.0014467433479520286,
+      "delta_vs_v6_aggregate": -0.002153675039410441,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9572107765451664,
+          "delta_vs_v6": 0.01921395624516642
+        },
+        "Transport": {
+          "F1": 0.9547270306258322,
+          "delta_vs_v6": 0.010209197025832228
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "delta_vs_v6": 0.0018180889360656094
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "delta_vs_v6": -0.03985594236470591
+        }
+      }
+    }
+  ],
+  "warning": "Development-only source-transfer evaluation. The route policies are selected on the same legacy_val labels and are selection-biased. No private audit truth, masked test rows, or real_test_ids.json were read. Do not submit based only on this report."
+}

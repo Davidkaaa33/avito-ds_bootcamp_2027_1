@@ -1,0 +1,17 @@
+SOURCE_TRANSFER_ROWS {'train_origin_oof': 2982, 'legacy_val_eval': 3616, 'excluded_overlapping_groups': 0}
+
+OUTER_FOLD 1/5 fit=2386 hold=596
+OUTER1_INNER_BASE_FOLD 1/3 fit=1590 hold=796
+OUTER1_INNER_BASE_FOLD 2/3 fit=1591 hold=795
+OUTER1_INNER_BASE_FOLD 3/3 fit=1591 hold=795
+OUTER1_INNER_CAND_FOLD 1/3 fit=1591 hold=795
+OUTER1_INNER_CAND_FOLD 2/3 fit=1590 hold=796
+OUTER1_INNER_CAND_FOLD 3/3 fit=1591 hold=795
+Traceback (most recent call last):
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v21_macro_balanced_ranker.py", line 892, in <module>
+    main()
+    ~~~~^^
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v21_macro_balanced_ranker.py", line 591, in main
+    baseline_span=np.asarray(outer_base_span[train_idx], dtype=np.float32),
+                  ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: could not convert string to float: 'NONE'

@@ -1,0 +1,1389 @@
+{
+  "development_sha256": "f71ef5339de345eb39801cded805ffee4114de0cc709466cdcb7a60f27b0218e",
+  "rows": {
+    "train_origin_outer_oof": 2982,
+    "legacy_val_eval": 3616,
+    "excluded_overlapping_groups": 0
+  },
+  "method": {
+    "outer_folds": 5,
+    "inner_folds": 3,
+    "candidate_ranker": "CatBoostRanker(QuerySoftMax)",
+    "candidate_options": "all extracted spans plus one explicit NONE option per dialogue",
+    "candidate_target": "one relevant option per dialogue; NONE when target is NONE or absent from candidates",
+    "catboost_iterations": 600,
+    "catboost_depth": 6,
+    "catboost_threads": 4,
+    "vertical_group_weight_power": 0.5,
+    "candidate_group_weight": "normalized inverse-frequency vertical weight raised to the configured power; same group_weight repeated for every candidate in a dialogue",
+    "candidate_selection": "top extracted span must outrank explicit NONE option; threshold uses top-vs-NONE margin",
+    "description": "Fully nested grouped evaluation: each outer holdout is excluded from inner model fitting, threshold fitting, and routing selection. Final legacy thresholds use outer-OOF scores; final routing uses majority votes across outer-fold policies.",
+    "outer_fold_reports": [
+      {
+        "fold": 1,
+        "fit_rows": 2386,
+        "hold_rows": 596,
+        "selected_candidate_verticals": [
+          "Goods"
+        ],
+        "inner_oof_baseline_calibrated": {
+          "macro_f1": 0.9043629985785844,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9391304347826087,
+              "P": 229,
+              "T": 231,
+              "C": 216
+            },
+            "Transport": {
+              "F1": 0.9431345353675451,
+              "P": 366,
+              "T": 355,
+              "C": 340
+            },
+            "Realty": {
+              "F1": 0.8930817610062893,
+              "P": 157,
+              "T": 161,
+              "C": 142
+            },
+            "Services": {
+              "F1": 0.8421052631578947,
+              "P": 65,
+              "T": 68,
+              "C": 56
+            }
+          }
+        },
+        "inner_oof_candidate_calibrated": {
+          "macro_f1": 0.8991806315749977,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9523809523809523,
+              "P": 231,
+              "T": 231,
+              "C": 220
+            },
+            "Transport": {
+              "F1": 0.9408450704225352,
+              "P": 355,
+              "T": 355,
+              "C": 334
+            },
+            "Realty": {
+              "F1": 0.8923076923076924,
+              "P": 164,
+              "T": 161,
+              "C": 145
+            },
+            "Services": {
+              "F1": 0.8111888111888111,
+              "P": 75,
+              "T": 68,
+              "C": 58
+            }
+          }
+        },
+        "inner_oof_routed": {
+          "macro_f1": 0.9076756279781704,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9523809523809523,
+              "P": 231,
+              "T": 231,
+              "C": 220
+            },
+            "Transport": {
+              "F1": 0.9431345353675451,
+              "P": 366,
+              "T": 355,
+              "C": 340
+            },
+            "Realty": {
+              "F1": 0.8930817610062893,
+              "P": 157,
+              "T": 161,
+              "C": 142
+            },
+            "Services": {
+              "F1": 0.8421052631578947,
+              "P": 65,
+              "T": 68,
+              "C": 56
+            }
+          }
+        },
+        "outer_holdout_baseline_calibrated": {
+          "macro_f1": 0.9002508361204014,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9739130434782609,
+              "P": 57,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9347826086956522,
+              "P": 95,
+              "T": 89,
+              "C": 86
+            },
+            "Realty": {
+              "F1": 0.9230769230769231,
+              "P": 38,
+              "T": 40,
+              "C": 36
+            },
+            "Services": {
+              "F1": 0.7692307692307693,
+              "P": 10,
+              "T": 16,
+              "C": 10
+            }
+          }
+        },
+        "outer_holdout_candidate_calibrated": {
+          "macro_f1": 0.9428958235935796,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9739130434782609,
+              "P": 57,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9444444444444444,
+              "P": 91,
+              "T": 89,
+              "C": 85
+            },
+            "Realty": {
+              "F1": 0.95,
+              "P": 40,
+              "T": 40,
+              "C": 38
+            },
+            "Services": {
+              "F1": 0.9032258064516129,
+              "P": 15,
+              "T": 16,
+              "C": 14
+            }
+          }
+        },
+        "outer_holdout_routed": {
+          "macro_f1": 0.9002508361204014,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9739130434782609,
+              "P": 57,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9347826086956522,
+              "P": 95,
+              "T": 89,
+              "C": 86
+            },
+            "Realty": {
+              "F1": 0.9230769230769231,
+              "P": 38,
+              "T": 40,
+              "C": 36
+            },
+            "Services": {
+              "F1": 0.7692307692307693,
+              "P": 10,
+              "T": 16,
+              "C": 10
+            }
+          }
+        }
+      },
+      {
+        "fold": 2,
+        "fit_rows": 2385,
+        "hold_rows": 597,
+        "selected_candidate_verticals": [
+          "Goods",
+          "Realty",
+          "Services"
+        ],
+        "inner_oof_baseline_calibrated": {
+          "macro_f1": 0.9019324002807276,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9401330376940134,
+              "P": 220,
+              "T": 231,
+              "C": 212
+            },
+            "Transport": {
+              "F1": 0.9429763560500696,
+              "P": 364,
+              "T": 355,
+              "C": 339
+            },
+            "Realty": {
+              "F1": 0.8714733542319749,
+              "P": 158,
+              "T": 161,
+              "C": 139
+            },
+            "Services": {
+              "F1": 0.8531468531468531,
+              "P": 76,
+              "T": 67,
+              "C": 61
+            }
+          }
+        },
+        "inner_oof_candidate_calibrated": {
+          "macro_f1": 0.9079800310317109,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9484978540772532,
+              "P": 235,
+              "T": 231,
+              "C": 221
+            },
+            "Transport": {
+              "F1": 0.9367088607594937,
+              "P": 356,
+              "T": 355,
+              "C": 333
+            },
+            "Realty": {
+              "F1": 0.8895705521472392,
+              "P": 165,
+              "T": 161,
+              "C": 145
+            },
+            "Services": {
+              "F1": 0.8571428571428571,
+              "P": 73,
+              "T": 67,
+              "C": 60
+            }
+          }
+        },
+        "inner_oof_routed": {
+          "macro_f1": 0.9095469048543549,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9484978540772532,
+              "P": 235,
+              "T": 231,
+              "C": 221
+            },
+            "Transport": {
+              "F1": 0.9429763560500696,
+              "P": 364,
+              "T": 355,
+              "C": 339
+            },
+            "Realty": {
+              "F1": 0.8895705521472392,
+              "P": 165,
+              "T": 161,
+              "C": 145
+            },
+            "Services": {
+              "F1": 0.8571428571428571,
+              "P": 73,
+              "T": 67,
+              "C": 60
+            }
+          }
+        },
+        "outer_holdout_baseline_calibrated": {
+          "macro_f1": 0.8986942881679724,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9824561403508771,
+              "P": 56,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9333333333333333,
+              "P": 91,
+              "T": 89,
+              "C": 84
+            },
+            "Realty": {
+              "F1": 0.961038961038961,
+              "P": 37,
+              "T": 40,
+              "C": 37
+            },
+            "Services": {
+              "F1": 0.717948717948718,
+              "P": 22,
+              "T": 17,
+              "C": 14
+            }
+          }
+        },
+        "outer_holdout_candidate_calibrated": {
+          "macro_f1": 0.9021272024065321,
+          "verticals": {
+            "Goods": {
+              "F1": 1.0,
+              "P": 58,
+              "T": 58,
+              "C": 58
+            },
+            "Transport": {
+              "F1": 0.9162011173184358,
+              "P": 90,
+              "T": 89,
+              "C": 82
+            },
+            "Realty": {
+              "F1": 0.9743589743589743,
+              "P": 38,
+              "T": 40,
+              "C": 38
+            },
+            "Services": {
+              "F1": 0.717948717948718,
+              "P": 22,
+              "T": 17,
+              "C": 14
+            }
+          }
+        },
+        "outer_holdout_routed": {
+          "macro_f1": 0.9064102564102564,
+          "verticals": {
+            "Goods": {
+              "F1": 1.0,
+              "P": 58,
+              "T": 58,
+              "C": 58
+            },
+            "Transport": {
+              "F1": 0.9333333333333333,
+              "P": 91,
+              "T": 89,
+              "C": 84
+            },
+            "Realty": {
+              "F1": 0.9743589743589743,
+              "P": 38,
+              "T": 40,
+              "C": 38
+            },
+            "Services": {
+              "F1": 0.717948717948718,
+              "P": 22,
+              "T": 17,
+              "C": 14
+            }
+          }
+        }
+      },
+      {
+        "fold": 3,
+        "fit_rows": 2385,
+        "hold_rows": 597,
+        "selected_candidate_verticals": [
+          "Goods",
+          "Realty",
+          "Services"
+        ],
+        "inner_oof_baseline_calibrated": {
+          "macro_f1": 0.9027788092499835,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9475982532751092,
+              "P": 227,
+              "T": 231,
+              "C": 217
+            },
+            "Transport": {
+              "F1": 0.9462068965517242,
+              "P": 370,
+              "T": 355,
+              "C": 343
+            },
+            "Realty": {
+              "F1": 0.9090909090909091,
+              "P": 158,
+              "T": 161,
+              "C": 145
+            },
+            "Services": {
+              "F1": 0.8082191780821918,
+              "P": 79,
+              "T": 67,
+              "C": 59
+            }
+          }
+        },
+        "inner_oof_candidate_calibrated": {
+          "macro_f1": 0.9115470532956798,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9523809523809523,
+              "P": 231,
+              "T": 231,
+              "C": 220
+            },
+            "Transport": {
+              "F1": 0.939521800281294,
+              "P": 356,
+              "T": 355,
+              "C": 334
+            },
+            "Realty": {
+              "F1": 0.9197530864197531,
+              "P": 163,
+              "T": 161,
+              "C": 149
+            },
+            "Services": {
+              "F1": 0.8345323741007195,
+              "P": 72,
+              "T": 67,
+              "C": 58
+            }
+          }
+        },
+        "inner_oof_routed": {
+          "macro_f1": 0.9132183273632873,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9523809523809523,
+              "P": 231,
+              "T": 231,
+              "C": 220
+            },
+            "Transport": {
+              "F1": 0.9462068965517242,
+              "P": 370,
+              "T": 355,
+              "C": 343
+            },
+            "Realty": {
+              "F1": 0.9197530864197531,
+              "P": 163,
+              "T": 161,
+              "C": 149
+            },
+            "Services": {
+              "F1": 0.8345323741007195,
+              "P": 72,
+              "T": 67,
+              "C": 58
+            }
+          }
+        },
+        "outer_holdout_baseline_calibrated": {
+          "macro_f1": 0.9077954612437371,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9482758620689655,
+              "P": 58,
+              "T": 58,
+              "C": 55
+            },
+            "Transport": {
+              "F1": 0.9222222222222223,
+              "P": 91,
+              "T": 89,
+              "C": 83
+            },
+            "Realty": {
+              "F1": 0.8717948717948718,
+              "P": 38,
+              "T": 40,
+              "C": 34
+            },
+            "Services": {
+              "F1": 0.8888888888888888,
+              "P": 19,
+              "T": 17,
+              "C": 16
+            }
+          }
+        },
+        "outer_holdout_candidate_calibrated": {
+          "macro_f1": 0.8976718515399431,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9655172413793104,
+              "P": 58,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9325842696629213,
+              "P": 89,
+              "T": 89,
+              "C": 83
+            },
+            "Realty": {
+              "F1": 0.8354430379746836,
+              "P": 39,
+              "T": 40,
+              "C": 33
+            },
+            "Services": {
+              "F1": 0.8571428571428571,
+              "P": 18,
+              "T": 17,
+              "C": 15
+            }
+          }
+        },
+        "outer_holdout_routed": {
+          "macro_f1": 0.8950813396797683,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9655172413793104,
+              "P": 58,
+              "T": 58,
+              "C": 56
+            },
+            "Transport": {
+              "F1": 0.9222222222222223,
+              "P": 91,
+              "T": 89,
+              "C": 83
+            },
+            "Realty": {
+              "F1": 0.8354430379746836,
+              "P": 39,
+              "T": 40,
+              "C": 33
+            },
+            "Services": {
+              "F1": 0.8571428571428571,
+              "P": 18,
+              "T": 17,
+              "C": 15
+            }
+          }
+        }
+      },
+      {
+        "fold": 4,
+        "fit_rows": 2386,
+        "hold_rows": 596,
+        "selected_candidate_verticals": [
+          "Services"
+        ],
+        "inner_oof_baseline_calibrated": {
+          "macro_f1": 0.9122986273528599,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9695652173913043,
+              "P": 229,
+              "T": 231,
+              "C": 223
+            },
+            "Transport": {
+              "F1": 0.9405255878284924,
+              "P": 368,
+              "T": 355,
+              "C": 340
+            },
+            "Realty": {
+              "F1": 0.9164086687306502,
+              "P": 162,
+              "T": 161,
+              "C": 148
+            },
+            "Services": {
+              "F1": 0.8226950354609929,
+              "P": 74,
+              "T": 67,
+              "C": 58
+            }
+          }
+        },
+        "inner_oof_candidate_calibrated": {
+          "macro_f1": 0.9081310483931606,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9567099567099567,
+              "P": 231,
+              "T": 231,
+              "C": 221
+            },
+            "Transport": {
+              "F1": 0.9396914446002805,
+              "P": 358,
+              "T": 355,
+              "C": 335
+            },
+            "Realty": {
+              "F1": 0.9085365853658537,
+              "P": 167,
+              "T": 161,
+              "C": 149
+            },
+            "Services": {
+              "F1": 0.8275862068965517,
+              "P": 78,
+              "T": 67,
+              "C": 60
+            }
+          }
+        },
+        "inner_oof_routed": {
+          "macro_f1": 0.9135214202117496,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9695652173913043,
+              "P": 229,
+              "T": 231,
+              "C": 223
+            },
+            "Transport": {
+              "F1": 0.9405255878284924,
+              "P": 368,
+              "T": 355,
+              "C": 340
+            },
+            "Realty": {
+              "F1": 0.9164086687306502,
+              "P": 162,
+              "T": 161,
+              "C": 148
+            },
+            "Services": {
+              "F1": 0.8275862068965517,
+              "P": 78,
+              "T": 67,
+              "C": 60
+            }
+          }
+        },
+        "outer_holdout_baseline_calibrated": {
+          "macro_f1": 0.8772678475577026,
+          "verticals": {
+            "Goods": {
+              "F1": 0.8695652173913043,
+              "P": 57,
+              "T": 58,
+              "C": 50
+            },
+            "Transport": {
+              "F1": 0.9666666666666667,
+              "P": 91,
+              "T": 89,
+              "C": 87
+            },
+            "Realty": {
+              "F1": 0.8395061728395061,
+              "P": 41,
+              "T": 40,
+              "C": 34
+            },
+            "Services": {
+              "F1": 0.8333333333333334,
+              "P": 19,
+              "T": 17,
+              "C": 15
+            }
+          }
+        },
+        "outer_holdout_candidate_calibrated": {
+          "macro_f1": 0.8823750241797238,
+          "verticals": {
+            "Goods": {
+              "F1": 0.859504132231405,
+              "P": 63,
+              "T": 58,
+              "C": 52
+            },
+            "Transport": {
+              "F1": 0.9378531073446328,
+              "P": 88,
+              "T": 89,
+              "C": 83
+            },
+            "Realty": {
+              "F1": 0.875,
+              "P": 40,
+              "T": 40,
+              "C": 35
+            },
+            "Services": {
+              "F1": 0.8571428571428571,
+              "P": 18,
+              "T": 17,
+              "C": 15
+            }
+          }
+        },
+        "outer_holdout_routed": {
+          "macro_f1": 0.8832202285100835,
+          "verticals": {
+            "Goods": {
+              "F1": 0.8695652173913043,
+              "P": 57,
+              "T": 58,
+              "C": 50
+            },
+            "Transport": {
+              "F1": 0.9666666666666667,
+              "P": 91,
+              "T": 89,
+              "C": 87
+            },
+            "Realty": {
+              "F1": 0.8395061728395061,
+              "P": 41,
+              "T": 40,
+              "C": 34
+            },
+            "Services": {
+              "F1": 0.8571428571428571,
+              "P": 18,
+              "T": 17,
+              "C": 15
+            }
+          }
+        }
+      },
+      {
+        "fold": 5,
+        "fit_rows": 2386,
+        "hold_rows": 596,
+        "selected_candidate_verticals": [
+          "Goods"
+        ],
+        "inner_oof_baseline_calibrated": {
+          "macro_f1": 0.9017458284846778,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9416846652267818,
+              "P": 231,
+              "T": 232,
+              "C": 218
+            },
+            "Transport": {
+              "F1": 0.9432918395573997,
+              "P": 367,
+              "T": 356,
+              "C": 341
+            },
+            "Realty": {
+              "F1": 0.9131832797427653,
+              "P": 151,
+              "T": 160,
+              "C": 142
+            },
+            "Services": {
+              "F1": 0.8088235294117647,
+              "P": 69,
+              "T": 67,
+              "C": 55
+            }
+          }
+        },
+        "inner_oof_candidate_calibrated": {
+          "macro_f1": 0.8955226706327517,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9421841541755889,
+              "P": 235,
+              "T": 232,
+              "C": 220
+            },
+            "Transport": {
+              "F1": 0.9370629370629371,
+              "P": 359,
+              "T": 356,
+              "C": 335
+            },
+            "Realty": {
+              "F1": 0.9085173501577287,
+              "P": 157,
+              "T": 160,
+              "C": 144
+            },
+            "Services": {
+              "F1": 0.7943262411347518,
+              "P": 74,
+              "T": 67,
+              "C": 56
+            }
+          }
+        },
+        "inner_oof_routed": {
+          "macro_f1": 0.9018707007218796,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9421841541755889,
+              "P": 235,
+              "T": 232,
+              "C": 220
+            },
+            "Transport": {
+              "F1": 0.9432918395573997,
+              "P": 367,
+              "T": 356,
+              "C": 341
+            },
+            "Realty": {
+              "F1": 0.9131832797427653,
+              "P": 151,
+              "T": 160,
+              "C": 142
+            },
+            "Services": {
+              "F1": 0.8088235294117647,
+              "P": 69,
+              "T": 67,
+              "C": 55
+            }
+          }
+        },
+        "outer_holdout_baseline_calibrated": {
+          "macro_f1": 0.8860372859735393,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9734513274336283,
+              "P": 56,
+              "T": 57,
+              "C": 55
+            },
+            "Transport": {
+              "F1": 0.9265536723163842,
+              "P": 89,
+              "T": 88,
+              "C": 82
+            },
+            "Realty": {
+              "F1": 0.8333333333333334,
+              "P": 43,
+              "T": 41,
+              "C": 35
+            },
+            "Services": {
+              "F1": 0.8108108108108109,
+              "P": 20,
+              "T": 17,
+              "C": 15
+            }
+          }
+        },
+        "outer_holdout_candidate_calibrated": {
+          "macro_f1": 0.9037744382937922,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9649122807017544,
+              "P": 57,
+              "T": 57,
+              "C": 55
+            },
+            "Transport": {
+              "F1": 0.9248554913294798,
+              "P": 85,
+              "T": 88,
+              "C": 80
+            },
+            "Realty": {
+              "F1": 0.8604651162790697,
+              "P": 45,
+              "T": 41,
+              "C": 37
+            },
+            "Services": {
+              "F1": 0.8648648648648649,
+              "P": 20,
+              "T": 17,
+              "C": 16
+            }
+          }
+        },
+        "outer_holdout_routed": {
+          "macro_f1": 0.8839025242905707,
+          "verticals": {
+            "Goods": {
+              "F1": 0.9649122807017544,
+              "P": 57,
+              "T": 57,
+              "C": 55
+            },
+            "Transport": {
+              "F1": 0.9265536723163842,
+              "P": 89,
+              "T": 88,
+              "C": 82
+            },
+            "Realty": {
+              "F1": 0.8333333333333334,
+              "P": 43,
+              "T": 41,
+              "C": 35
+            },
+            "Services": {
+              "F1": 0.8108108108108109,
+              "P": 20,
+              "T": 17,
+              "C": 15
+            }
+          }
+        }
+      }
+    ],
+    "fold_policies": [
+      [
+        "Goods"
+      ],
+      [
+        "Goods",
+        "Realty",
+        "Services"
+      ],
+      [
+        "Goods",
+        "Realty",
+        "Services"
+      ],
+      [
+        "Services"
+      ],
+      [
+        "Goods"
+      ]
+    ],
+    "policy_votes": {
+      "Goods": 4,
+      "Transport": 0,
+      "Realty": 2,
+      "Services": 3
+    },
+    "majority_required": 3,
+    "final_policy": [
+      "Goods",
+      "Services"
+    ],
+    "final_policy_source": "majority vote across outer-fold policies",
+    "final_baseline_logit_thresholds": {
+      "Goods": -0.15296425291257515,
+      "Transport": 0.20118924476379077,
+      "Realty": 0.41068594021512916,
+      "Services": -0.9865634965287585
+    },
+    "final_candidate_margin_thresholds": {
+      "Goods": 0.0,
+      "Transport": 0.0,
+      "Realty": 0.0,
+      "Services": 0.0
+    }
+  },
+  "nested_outer_oof": {
+    "baseline_fixed": {
+      "macro_f1": 0.8925166432303187,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9480968858131488,
+          "P": 289,
+          "T": 289,
+          "C": 274
+        },
+        "Transport": {
+          "F1": 0.9399773499433749,
+          "P": 439,
+          "T": 444,
+          "C": 415
+        },
+        "Realty": {
+          "F1": 0.8888888888888888,
+          "P": 195,
+          "T": 201,
+          "C": 176
+        },
+        "Services": {
+          "F1": 0.7931034482758621,
+          "P": 90,
+          "T": 84,
+          "C": 69
+        }
+      }
+    },
+    "candidate_fixed": {
+      "macro_f1": 0.9043850287700672,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9518900343642611,
+          "P": 293,
+          "T": 289,
+          "C": 277
+        },
+        "Transport": {
+          "F1": 0.9312288613303269,
+          "P": 443,
+          "T": 444,
+          "C": 413
+        },
+        "Realty": {
+          "F1": 0.8982630272952854,
+          "P": 202,
+          "T": 201,
+          "C": 181
+        },
+        "Services": {
+          "F1": 0.8361581920903954,
+          "P": 93,
+          "T": 84,
+          "C": 74
+        }
+      }
+    },
+    "baseline_calibrated": {
+      "macro_f1": 0.8937864875980946,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9493891797556719,
+          "P": 284,
+          "T": 289,
+          "C": 272
+        },
+        "Transport": {
+          "F1": 0.9367369589345172,
+          "P": 457,
+          "T": 444,
+          "C": 422
+        },
+        "Realty": {
+          "F1": 0.8844221105527639,
+          "P": 197,
+          "T": 201,
+          "C": 176
+        },
+        "Services": {
+          "F1": 0.8045977011494253,
+          "P": 90,
+          "T": 84,
+          "C": 70
+        }
+      }
+    },
+    "candidate_calibrated": {
+      "macro_f1": 0.9043850287700672,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9518900343642611,
+          "P": 293,
+          "T": 289,
+          "C": 277
+        },
+        "Transport": {
+          "F1": 0.9312288613303269,
+          "P": 443,
+          "T": 444,
+          "C": 413
+        },
+        "Realty": {
+          "F1": 0.8982630272952854,
+          "P": 202,
+          "T": 201,
+          "C": 181
+        },
+        "Services": {
+          "F1": 0.8361581920903954,
+          "P": 93,
+          "T": 84,
+          "C": 74
+        }
+      }
+    },
+    "routed": {
+      "macro_f1": 0.8934809128602443,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9548611111111112,
+          "P": 287,
+          "T": 289,
+          "C": 275
+        },
+        "Transport": {
+          "F1": 0.9367369589345172,
+          "P": 457,
+          "T": 444,
+          "C": 422
+        },
+        "Realty": {
+          "F1": 0.88,
+          "P": 199,
+          "T": 201,
+          "C": 176
+        },
+        "Services": {
+          "F1": 0.8023255813953488,
+          "P": 88,
+          "T": 84,
+          "C": 69
+        }
+      }
+    },
+    "routed_paired_bootstrap_vs_baseline_calibrated": {
+      "draws": 5000,
+      "baseline_95": [
+        0.8718875590952545,
+        0.9142712442468032
+      ],
+      "candidate_95": [
+        0.8709648118623924,
+        0.9141238606507177
+      ],
+      "paired_delta_95": [
+        -0.007920322930750526,
+        0.006925784074626581
+      ]
+    },
+    "candidate_paired_bootstrap_vs_baseline_calibrated": {
+      "draws": 5000,
+      "baseline_95": [
+        0.8718875590952545,
+        0.9142712442468032
+      ],
+      "candidate_95": [
+        0.8833422742990984,
+        0.9243180952180615
+      ],
+      "paired_delta_95": [
+        -0.0024854561159764694,
+        0.02370112567644127
+      ]
+    },
+    "candidate_vs_baseline_vertical_delta": {
+      "Goods": {
+        "baseline_f1": 0.9493891797556719,
+        "candidate_f1": 0.9518900343642611,
+        "delta_f1": 0.002500854608589176
+      },
+      "Transport": {
+        "baseline_f1": 0.9367369589345172,
+        "candidate_f1": 0.9312288613303269,
+        "delta_f1": -0.005508097604190354
+      },
+      "Realty": {
+        "baseline_f1": 0.8844221105527639,
+        "candidate_f1": 0.8982630272952854,
+        "delta_f1": 0.013840916742521525
+      },
+      "Services": {
+        "baseline_f1": 0.8045977011494253,
+        "candidate_f1": 0.8361581920903954,
+        "delta_f1": 0.03156049094097013
+      }
+    }
+  },
+  "legacy_val": {
+    "baseline_fixed": {
+      "macro_f1": 0.9014176946585416,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9605055292259084,
+          "P": 318,
+          "T": 315,
+          "C": 304
+        },
+        "Transport": {
+          "F1": 0.9572192513368984,
+          "P": 752,
+          "T": 744,
+          "C": 716
+        },
+        "Realty": {
+          "F1": 0.9114754098360656,
+          "P": 148,
+          "T": 157,
+          "C": 139
+        },
+        "Services": {
+          "F1": 0.7764705882352941,
+          "P": 38,
+          "T": 47,
+          "C": 33
+        }
+      }
+    },
+    "baseline_calibrated": {
+      "macro_f1": 0.9041418589871663,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9588607594936709,
+          "P": 317,
+          "T": 315,
+          "C": 303
+        },
+        "Transport": {
+          "F1": 0.955585464333782,
+          "P": 742,
+          "T": 744,
+          "C": 710
+        },
+        "Realty": {
+          "F1": 0.9066666666666666,
+          "P": 143,
+          "T": 157,
+          "C": 136
+        },
+        "Services": {
+          "F1": 0.7954545454545454,
+          "P": 41,
+          "T": 47,
+          "C": 35
+        }
+      }
+    },
+    "candidate_fixed": {
+      "macro_f1": 0.9063679030658209,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9683544303797469,
+          "P": 317,
+          "T": 315,
+          "C": 306
+        },
+        "Transport": {
+          "F1": 0.9532710280373832,
+          "P": 754,
+          "T": 744,
+          "C": 714
+        },
+        "Realty": {
+          "F1": 0.9038461538461539,
+          "P": 155,
+          "T": 157,
+          "C": 141
+        },
+        "Services": {
+          "F1": 0.8,
+          "P": 43,
+          "T": 47,
+          "C": 36
+        }
+      }
+    },
+    "candidate_calibrated": {
+      "macro_f1": 0.9063679030658209,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9683544303797469,
+          "P": 317,
+          "T": 315,
+          "C": 306
+        },
+        "Transport": {
+          "F1": 0.9532710280373832,
+          "P": 754,
+          "T": 744,
+          "C": 714
+        },
+        "Realty": {
+          "F1": 0.9038461538461539,
+          "P": 155,
+          "T": 157,
+          "C": 141
+        },
+        "Services": {
+          "F1": 0.8,
+          "P": 43,
+          "T": 47,
+          "C": 36
+        }
+      }
+    },
+    "routed": {
+      "macro_f1": 0.907651640345049,
+      "verticals": {
+        "Goods": {
+          "F1": 0.9683544303797469,
+          "P": 317,
+          "T": 315,
+          "C": 306
+        },
+        "Transport": {
+          "F1": 0.955585464333782,
+          "P": 742,
+          "T": 744,
+          "C": 710
+        },
+        "Realty": {
+          "F1": 0.9066666666666666,
+          "P": 143,
+          "T": 157,
+          "C": 136
+        },
+        "Services": {
+          "F1": 0.8,
+          "P": 43,
+          "T": 47,
+          "C": 36
+        }
+      }
+    },
+    "routed_paired_bootstrap_vs_baseline_fixed": {
+      "draws": 5000,
+      "baseline_95": [
+        0.8707767839953222,
+        0.9270845200501442
+      ],
+      "candidate_95": [
+        0.8796342300239269,
+        0.9318496783582125
+      ],
+      "paired_delta_95": [
+        -0.00698249467717667,
+        0.021826622776576005
+      ]
+    },
+    "routed_paired_bootstrap_vs_baseline_calibrated": {
+      "draws": 5000,
+      "baseline_95": [
+        0.8750858034549427,
+        0.9280276365785798
+      ],
+      "candidate_95": [
+        0.8796342300239269,
+        0.9318496783582125
+      ],
+      "paired_delta_95": [
+        -0.008874772131477887,
+        0.01675856712623659
+      ]
+    },
+    "candidate_paired_bootstrap_vs_baseline_calibrated": {
+      "draws": 5000,
+      "baseline_95": [
+        0.8750858034549427,
+        0.9280276365785798
+      ],
+      "candidate_95": [
+        0.877767110827817,
+        0.9311977872993443
+      ],
+      "paired_delta_95": [
+        -0.012521854917026773,
+        0.017640348885609277
+      ]
+    },
+    "candidate_delta_vs_baseline_calibrated": 0.0022260440786546765,
+    "delta_vs_baseline_fixed": 0.0062339456865073695,
+    "delta_vs_baseline_calibrated": 0.003509781357882713,
+    "hybrid_v6_aggregate_reference": {
+      "verticals": {
+        "Goods": 0.9379968203,
+        "Transport": 0.9445178336,
+        "Realty": 0.9096573209,
+        "Services": 0.8163265306
+      },
+      "macro_f1": 0.90212462635,
+      "routed_delta_vs_v6_aggregate": 0.005527013995048957,
+      "note": "Aggregate reference only; exact v6 row-level predictions are unavailable."
+    }
+  },
+  "warning": "Development-only nested source-transfer evaluation. The outer OOF estimate is the primary estimate of the full selection procedure. legacy_val is a separate development evaluation, not the locked audit and not a guarantee of Stepik improvement. Do not submit based only on this report."
+}

@@ -1,0 +1,22 @@
+FIT_TRAIN_ONLY_PRESENCE 11924
+812 fold 1 gate {'Goods': False, 'Transport': False, 'Realty': True, 'Services': True}
+812 fold 2 gate {'Goods': False, 'Transport': False, 'Realty': False, 'Services': True}
+812 fold 3 gate {'Goods': True, 'Transport': False, 'Realty': True, 'Services': True}
+812 fold 4 gate {'Goods': False, 'Transport': False, 'Realty': True, 'Services': True}
+812 fold 5 gate {'Goods': False, 'Transport': True, 'Realty': False, 'Services': True}
+812 0.9070151950419791 0.9046717642817586 -0.0023434307602205884
+1493 fold 1 gate {'Goods': True, 'Transport': False, 'Realty': True, 'Services': True}
+1493 fold 2 gate {'Goods': True, 'Transport': False, 'Realty': True, 'Services': True}
+1493 fold 3 gate {'Goods': False, 'Transport': False, 'Realty': True, 'Services': True}
+1493 fold 4 gate {'Goods': False, 'Transport': False, 'Realty': True, 'Services': True}
+1493 fold 5 gate {'Goods': False, 'Transport': False, 'Realty': False, 'Services': True}
+1493 0.90564931969574 0.9030192712105278 -0.0026300484852121997
+2027 fold 1 gate {'Goods': True, 'Transport': False, 'Realty': True, 'Services': True}
+2027 fold 2 gate {'Goods': False, 'Transport': True, 'Realty': True, 'Services': True}
+2027 fold 3 gate {'Goods': True, 'Transport': True, 'Realty': True, 'Services': True}
+2027 fold 4 gate {'Goods': True, 'Transport': False, 'Realty': False, 'Services': True}
+2027 fold 5 gate {'Goods': True, 'Transport': False, 'Realty': True, 'Services': True}
+2027 0.9069198618900256 0.904644093687609 -0.002275768202416595
+source_transfer fold 1 gate {'Goods': False, 'Transport': False, 'Realty': True, 'Services': True}
+source_transfer fold 2 gate {'Goods': True, 'Transport': True, 'Realty': True, 'Services': True}
+PRESENCE_GATE_COMPLETE {'development_gate_passed': False, 'mean_delta': -0.002416415815949794, 'use': {'Goods': False, 'Transport': False, 'Realty': True, 'Services': True}, 'cutoffs': {'Goods': -0.2673505727554001, 'Transport': 0.20223266923768046, 'Realty': -0.8606644338778983, 'Services': -0.16902534699393806}}

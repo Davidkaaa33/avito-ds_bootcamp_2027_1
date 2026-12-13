@@ -1,0 +1,36 @@
+SOURCE_TRANSFER_ROWS {'train_origin_oof': 2982, 'legacy_val_eval': 3616, 'excluded_overlapping_groups': 0}
+
+OUTER_FOLD 1/5 fit=2386 hold=596
+OUTER1_INNER_BASE_FOLD 1/3 fit=1590 hold=796
+OUTER1_INNER_BASE_FOLD 2/3 fit=1591 hold=795
+OUTER1_INNER_BASE_FOLD 3/3 fit=1591 hold=795
+Traceback (most recent call last):
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v20_querysoftmax_none_ranker.py", line 810, in <module>
+    main()
+    ~~~~^^
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v20_querysoftmax_none_ranker.py", line 449, in main
+    inner_candidate_span, inner_candidate_conf = crossfit_stack_scores(
+                                                 ~~~~~~~~~~~~~~~~~~~~~^
+        candidate_data, truth, verticals, groups, outer_train, len(val),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        catboost_depth=args.catboost_depth, threads=args.threads,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v20_querysoftmax_none_ranker.py", line 304, in crossfit_stack_scores
+    fold_span, fold_conf = best_ranked_scores(models, data, n_total, hold_idx)
+                           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v20_querysoftmax_none_ranker.py", line 190, in best_ranked_scores
+    scores = np.mean([model.decision_function(x[keep]) for model in models], axis=0)
+                      ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Users/davidkaaa/avito-ensemble-lab-v1/source_transfer_v20_querysoftmax_none_ranker.py", line 50, in decision_function
+    self.model.predict(
+    ~~~~~~~~~~~~~~~~~~^
+        np.asarray(x, dtype=np.float32),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        prediction_type="RawFormulaVal",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ),
+    ^
+TypeError: CatBoostRanker.predict() got an unexpected keyword argument 'prediction_type'

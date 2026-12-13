@@ -1,0 +1,21 @@
+812 fold 1 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'base', 'Services': 'diverse_hgb'}
+812 fold 2 route {'Goods': 'listwise_cat', 'Transport': 'base', 'Realty': 'base', 'Services': 'listwise_cat'}
+812 fold 3 route {'Goods': 'listwise_cat', 'Transport': 'base', 'Realty': 'listwise_cat', 'Services': 'base'}
+812 fold 4 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'base', 'Services': 'base'}
+812 fold 5 route {'Goods': 'listwise_cat', 'Transport': 'base', 'Realty': 'diverse_hgb', 'Services': 'diverse_hgb'}
+812 -0.00322772631960333
+1493 fold 1 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'diverse_hgb', 'Services': 'base'}
+1493 fold 2 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'diverse_hgb', 'Services': 'base'}
+1493 fold 3 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'base', 'Services': 'diverse_hgb'}
+1493 fold 4 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'base', 'Services': 'base'}
+1493 fold 5 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'base', 'Services': 'base'}
+1493 0.00036959813066639313
+2027 fold 1 route {'Goods': 'diverse_hgb', 'Transport': 'base', 'Realty': 'listwise_cat', 'Services': 'base'}
+2027 fold 2 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'listwise_cat', 'Services': 'base'}
+2027 fold 3 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'diverse_hgb', 'Services': 'base'}
+2027 fold 4 route {'Goods': 'listwise_cat', 'Transport': 'base', 'Realty': 'base', 'Services': 'base'}
+2027 fold 5 route {'Goods': 'listwise_cat', 'Transport': 'base', 'Realty': 'diverse_hgb', 'Services': 'diverse_hgb'}
+2027 -0.0004290810431186731
+source_transfer fold 1 route {'Goods': 'base', 'Transport': 'base', 'Realty': 'base', 'Services': 'base'}
+source_transfer fold 2 route {'Goods': 'listwise_cat', 'Transport': 'base', 'Realty': 'listwise_cat', 'Services': 'base'}
+DEVELOPMENT_GATE {'development_gate_passed': False, 'mean_delta': -0.0010957364106852034, 'final_route': {'Goods': 'base', 'Transport': 'base', 'Realty': 'base', 'Services': 'base'}, 'threshold': 0.01, 'note': 'Not an audit result or permission to submit.'}
