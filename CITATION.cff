@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite the repository."
+title: "Avito Buyer Price Extraction"
+type: software
+authors:
+  - name: "Davidkaaa33"
+repository-code: "https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1"
+url: "https://stepik.org/lesson/2756239/step/1?unit=2796975"

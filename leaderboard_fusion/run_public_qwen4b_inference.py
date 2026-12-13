@@ -8,12 +8,15 @@ The script does not train a neural model; it calibrates decision thresholds on v
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import json
+import platform
 import shutil
 import subprocess
 import sys
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 UPSTREAM_URL = "https://github.com/scaredofthesix/avito-buyer-price.git"
@@ -144,6 +147,105 @@ def score_fold(repo: Path, data: Path, run_dir: Path, adapter: str, fold: int,
         raise SystemExit(f"Inference did not produce val.npy and test.npy in {run_dir}")
 
 
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def file_record(path: Path) -> dict:
+    return {
+        "file": path.name,
+        "size_bytes": path.stat().st_size,
+        "sha256": sha256_file(path),
+    }
+
+
+def git_value(project_root: Path, *arguments: str) -> str | None:
+    try:
+        return subprocess.check_output(
+            ["git", "-C", str(project_root), *arguments],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def write_reproducibility_manifest(args, data: Path, work: Path, answer: Path,
+                                   report: Path, inference_manifest: Path) -> Path:
+    import torch
+    import transformers
+    import peft
+
+    project_root = Path(__file__).resolve().parents[1]
+    git_status = git_value(project_root, "status", "--porcelain")
+    adapters = list(ADAPTERS) if args.mode == "full" else [ADAPTERS[0]]
+    inputs = {
+        name: file_record(data / f"{name}.csv")
+        for name in ("train", "val", "test")
+    }
+    archive_record = None
+    if args.data_dir is None and args.archive and args.archive.is_file():
+        archive_record = file_record(args.archive.resolve())
+
+    gpu = torch.cuda.get_device_properties(0)
+    manifest = {
+        "schema_version": 1,
+        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "run": {
+            "mode": args.mode,
+            "chunk": args.chunk,
+            "weight_format": "4-bit" if not args.no_4bit else "bf16",
+            "fine_tuning_performed": False,
+        },
+        "models": {
+            "base_model": BASE_MODEL,
+            "adapters": adapters,
+            "hub_revision_policy": (
+                "The pinned upstream inference code calls from_pretrained without an "
+                "explicit revision; Hugging Face Hub revisions are resolved at runtime."
+            ),
+        },
+        "source": {
+            "project_commit": git_value(project_root, "rev-parse", "HEAD"),
+            "project_branch": git_value(project_root, "branch", "--show-current"),
+            "project_worktree_dirty": bool(git_status) if git_status is not None else None,
+            "runner_sha256": sha256_file(Path(__file__).resolve()),
+            "upstream_repository": UPSTREAM_URL,
+            "upstream_commit": UPSTREAM_COMMIT,
+        },
+        "environment": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "torch": torch.__version__,
+            "transformers": transformers.__version__,
+            "peft": peft.__version__,
+            "cuda_runtime": torch.version.cuda,
+            "gpu": torch.cuda.get_device_name(0),
+            "gpu_vram_gib": round(gpu.total_memory / 1024**3, 2),
+        },
+        "inputs": {
+            "archive": archive_record,
+            "csv_files": inputs,
+        },
+        "outputs": {
+            "answer": file_record(answer),
+            "validation_report": file_record(report),
+            "inference_manifest": file_record(inference_manifest),
+        },
+    }
+    destination = work / "reproducibility_manifest.json"
+    destination.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return destination
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, help="directory with train.csv, val.csv and test.csv")
@@ -205,13 +307,18 @@ def main() -> None:
         "answer": str(answer),
         "report": str(report),
     }
-    (work / "inference_only_manifest.json").write_text(
+    inference_manifest = work / "inference_only_manifest.json"
+    inference_manifest.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    reproducibility_manifest = write_reproducibility_manifest(
+        args, data, work, answer, report, inference_manifest
     )
     print("\nINFERENCE-ONLY RUN COMPLETE")
     print("Answer:", answer)
     print("Report:", report)
-    print("Manifest:", work / "inference_only_manifest.json")
+    print("Manifest:", inference_manifest)
+    print("Reproducibility manifest:", reproducibility_manifest)
 
 
 if __name__ == "__main__":
