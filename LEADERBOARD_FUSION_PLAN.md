@@ -1,70 +1,116 @@
-# Leaderboard Fusion v1 — integration plan
+# Leaderboard Fusion v1 — unified expert ensemble
 
 **Branch:** experiment/leaderboard-fusion-v1  
-**Base:** experiment/v39-unified-stacked-ensemble  
-**Main:** unchanged. Hybrid v6 remains the confirmed Stepik submission.
+**Base architecture:** experiment/v39-unified-stacked-ensemble  
+**Confirmed submission:** Hybrid v6 remains unchanged on main.
 
-## 1. Strongest public results found for this exact task
+## 1. Objective
 
-| Public repository | Reported Stepik Macro-F1 | Method | Evidence quality / caveat |
+This is an offline research experiment to maximize exact-match Stepik Macro-F1. No further Stepik submission is planned. The task metric is the mean of F1 across Goods, Transport, Realty and Services. Recall@K is only a candidate-generation diagnostic and must never be compared with Macro-F1.
+
+## 2. Public result references
+
+| Public solution | Reported Stepik Macro-F1 | Method | Evidence caveat |
 |---|---:|---|---|
-| [Stolide-anseed/Avito-Price-Extraction](https://github.com/Stolide-anseed/Avito-Price-Extraction) | **0.94184** | Qwen3-14B + LoRA SFT | Highest reported result. The author's full-data Qwen model was not evaluated with a complete five-fold CV; the comparable pilot fold was 0.91141. |
-| [dream3rQ/avito-buyer-max-price-extraction](https://github.com/dream3rQ/avito-buyer-max-price-extraction) | **0.93542** | AvitoTech/avibe + Qwen3-8B + Qwen2.5-7B + RuModernBERT, LightGBM stacker | Strongest well-documented multi-family stack; nested OOF and held-out val are reported. |
-| [MedvAx-AI/avito-buyer-price-extraction](https://github.com/MedvAx-AI/avito-buyer-price-extraction) | **0.93208** | Classical/ML model + review corrections | Test-specific manual changes were applied. Do not copy its review offsets to our test. |
-| [semthedev/avito-price-extraction](https://github.com/semthedev/avito-price-extraction) | **0.927** | BGE-M3 + Qwen2.5-7B + T-lite + candidate-level stacker | Useful candidate likelihood and complementary-family ideas. |
-| [scaredofthesix/avito-buyer-price](https://github.com/scaredofthesix/avito-buyer-price) | **0.92437** | Qwen3-4B + BGE-M3 / ranker blend | Useful smaller-model and blending reference. |
-| Our Hybrid v6 | **0.90214** | Joint candidate ranking + CatBoost + manual semantic review | Confirmed Stepik result; keep as a frozen reference, not as an automatic model score. |
+| Stolide-anseed | **0.94184** | Qwen3-14B + LoRA SFT | One comparable internal fold was 0.91141; no full five-fold CV. Final model trained on train+val. |
+| dream3rQ | **0.93542** | 5-fold AvitoTech/avibe + Qwen3-8B + Qwen2.5-7B + RuModernBERT + nested LightGBM | Nested OOF 0.9041 and held-out val 0.9087. Strongest documented multi-family recipe. |
+| MedvAx-AI | 0.93208 | Classical/ML plus manual review | Test-specific manual changes are not portable; excluded from automatic fusion. |
+| semthedev | 0.927 | BGE-M3 + Qwen2.5-7B + T-lite | Complementary model-family reference. |
+| scaredofthesix | 0.92437 | Qwen3-4B + BGE-M3 / ranker blend | Smaller-model reference. |
 
-A separate public repository reports 0.947 on val, but no verified Stepik score was found; it is not ranked as a platform result.
+These are published reference scores, not results from this branch. See THIRD_PARTY_METHODS.md for source links, validation details, and model-card references.
 
-## 2. What is being integrated
+## 3. Expert pool
 
-The first external expert is Qwen3-14B. Its adapter is trained on the locked train.csv only. It produces:
-- a strict greedy exact-span answer for diagnostics;
-- candidate-level log-likelihood margins for every generated buyer-side price candidate versus NONE;
-- val_scores.jsonl and test_scores.jsonl with the same schema as the existing frozen experts;
-- a manifest bound to the exact development archive SHA-256.
+### Existing frozen foundation
+Keep the existing eight score-map sources:
+1. roberta_run
+2. roberta_v2
+3. qwen_v1
+4. qwen7b_v1
+5. choice_v1
+6. V33 synthetic counterfactual
+7. Hard Negative v1
+8. V36 listwise RoBERTa
 
-The V39 meta-ranker accepts one or more additional expert directories via repeatable --external-expert. The external expert scores are fixed independently of the labelled val.csv, so they can be used inside V39's nested grouped evaluation without leaking outer-fold labels.
+### New external experts
+| Expert directory | Model | Training recipe | Why included |
+|---|---|---|---|
+| qwen3_14b_expert | Qwen/Qwen3-14B | BF16 LoRA, 2 epochs, train-only | Highest reported single-model score |
+| qwen3_8b_expert | Qwen/Qwen3-8B | 5-fold QLoRA, 1 epoch/fold | Strong independent generative family |
+| qwen25_7b_expert | Qwen/Qwen2.5-7B-Instruct | 5-fold QLoRA, 1 epoch/fold | Different Qwen generation and tokenization |
+| avibe_expert | AvitoTech/avibe | 5-fold QLoRA, 1 epoch/fold | Avito-domain adaptation |
+| tlite_expert | t-tech/T-lite-it-1.0 | 5-fold QLoRA, 1 epoch/fold | Complementary Russian instruction model |
+| rumodernbert_expert | deepvk/RuModernBERT-base | 5-fold span QA + presence head | Extractive encoder signal |
+| bge_m3_expert | BAAI/bge-m3 | 5-fold span QA + presence head | Multilingual encoder signal |
 
-The same Qwen expert runner can also train AvitoTech/avibe as a second independent expert. That is the next model-family addition after Qwen3-14B completes.
+The causal-LM experts export exact candidate log-likelihood margins against NONE, plus strict-generation diagnostics. The encoder experts export start/end span margins combined with a price-presence head. The five-fold experts train on four group-disjoint partitions of train.csv and average exact-candidate scores across folds.
 
-## 3. Unified target architecture
+## 4. Unified candidate-level architecture
 
-1. Preserve the existing eight frozen expert sources.
-2. Add Qwen3-14B candidate log-likelihood scores.
-3. Add AvitoTech/avibe scores when available.
-4. Keep V34 baseline/candidate, V35 selective policy and V38 GPU ranker.
-5. Train the V39 candidate-level QuerySoftMax meta-ranker with explicit NONE.
-6. Evaluate with nested StratifiedGroupKFold, exact-text Macro-F1, candidate recall, per-vertical P/T/C, NONE false positives/false negatives and paired group bootstrap.
+1. Preserve all eight original frozen score maps.
+2. Append the seven new external expert score maps.
+3. Form a union of exact price candidates from all dialogue messages. This intentionally allows a seller-originated amount into the candidate pool when the buyer may have accepted it; the contextual ranker decides whether it is valid.
+4. Add exactly one explicit NONE candidate per dialogue.
+5. Keep V34 baseline/candidate, V35 selective policy and V38 CatBoost ranker.
+6. Train V39 CatBoost QuerySoftMax over the expanded candidate pool and nested OOF prediction sources.
+7. Independently train a nested LightGBM LambdaRank candidate ranker on the same frozen/external scores and text features.
+8. Compare V39 and LightGBM on nested grouped Macro-F1, candidate recall, per-vertical F1, NONE errors and paired group uncertainty.
 
-BGE-M3 and T-lite are second-wave candidates. They should be added only after the Qwen/Avibe results show which remaining errors are not covered by the current expert pool.
+The LightGBM implementation is a second meta-ranker experiment, not an external expert. Its validation predictions are OOF and must not be fed back into V39 as if they were independent frozen scores.
 
-## 4. Rules that prevent false gains
+## 5. Leakage and provenance rules
 
-- Never combine or compare Recall@K with Macro-F1. All promotion decisions use the exact Stepik Macro-F1 implementation.
-- Never use the published score as a model weight. It is a result, not a prediction file.
-- Never import manual test review offsets from another participant.
-- Never train the Qwen expert on val.csv before creating its validation score maps.
-- Never use test labels or inspect hidden Stepik labels.
-- Never overwrite Hybrid v6, V38, V39, or prior experiment outputs.
-- Keep model weights, raw conversations, predictions and caches outside GitHub.
-- The public repositories inspected did not expose a clear reuse license for all code. This branch independently implements the model/score-map adapter rather than copying their source files.
+- All new experts are trained using train.csv only. Validation labels are used for diagnostics and meta-ranker training, never to fit the external experts.
+- The 14B model uses the same train-only adapter for both val and masked-test score maps, avoiding a train/serve change between these splits.
+- Five-fold expert group IDs use normalized buyer-side dialogue text to prevent repeated buyer templates from crossing folds.
+- Every merged expert manifest binds score maps to the SHA-256 of the locked development archive.
+- Every score map must contain exactly the expected chat_id set and finite candidate scores.
+- Positive meta-training rows whose exact gold span is absent from the candidate pool are excluded; they are never relabelled as NONE.
+- No hidden test labels, manual test review offsets, or private audit labels are used.
+- Keep model weights, raw data, caches and prediction artifacts outside GitHub.
+- Do not overwrite main, Hybrid v6, V38, V39, or prior experiment outputs.
 
-## 5. Execution order
+## 6. Run order
 
-### Stage 1 — Qwen3-14B expert
-Run leaderboard_fusion/run_qwen3_14b_expert.sh. The script trains two LoRA epochs on train only, then exports validation and masked-test score maps. Check completion with leaderboard_fusion/check_qwen3_14b_expert.sh.
+### Stage A — all external experts
+On the Vast GPU instance, checkout this branch and run:
 
-### Stage 2 — V39 + Qwen3-14B
-Run leaderboard_fusion/run_leaderboard_fusion_v1.sh. It appends the Qwen score maps to the eight frozen experts and the V34/V35/V38 signals, then performs nested V39 evaluation. A100X is accepted by default; A100/A800 with at least 70 GiB can be used with the explicit compatibility flag.
+    bash leaderboard_fusion/run_all_experts.sh
 
-### Stage 3 — AvitoTech/avibe
-Use the same expert trainer with --model AvitoTech/avibe --output /workspace/experiments/avibe_expert. Re-run the fusion with both expert directories. Do not start a second large training run until Stage 1 is complete and its report is reviewed.
+This trains Qwen3-14B, then Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe, T-lite, RuModernBERT and BGE-M3. The family runners are sequential, preserve completed folds, and resume causal-LM folds from periodic checkpoints and encoder folds from epoch checkpoints.
 
-### Stage 4 — promote or reject
-A result is only a candidate improvement if the nested grouped evaluation is reproducible, candidate recall is not reduced, per-vertical changes are understood, and paired uncertainty supports the gain. The branch does not update main or create a Stepik submission automatically.
+To verify every merged expert and its file hashes:
 
-## 6. Important interpretation of the 0.94184 result
+    bash leaderboard_fusion/check_all_experts.sh
 
-The 0.94184 result is a useful target, not a guarantee. The author's Qwen3-14B pilot fold scored 0.91141, and the 0.94184 score came from a model retrained on train+val and submitted to Stepik. We will first reproduce the model family on our locked data and measure its incremental value in the V39 stack. We will not assume that the full leaderboard gain transfers unchanged.
+### Stage B — V39 CatBoost stack
+After all seven expert manifests are ready:
+
+    bash leaderboard_fusion/run_leaderboard_fusion_v1.sh
+
+The launcher requires the complete expert pool by default. For a deliberate partial experiment only, set ALLOW_PARTIAL=1.
+
+### Stage C — LightGBM alternative
+After all experts are ready:
+
+    bash leaderboard_fusion/run_lightgbm_meta.sh
+    bash leaderboard_fusion/check_lightgbm_meta.sh
+
+This runs nested five-fold grouped LightGBM LambdaRank on CPU and creates a five-fold test ensemble.
+
+### Stage D — choose the research champion
+Compare the V39 and LightGBM nested Macro-F1 results, per-vertical results, candidate recall, NONE false positives/negatives and paired uncertainty. A point estimate alone is not sufficient. No new Stepik submission is produced.
+
+## 7. Resource notes
+
+- Qwen3-14B uses BF16 and requires a BF16 GPU with at least 70 GiB VRAM in this launcher. A800 80GB and compatible A100 80GB devices are supported.
+- The smaller causal families use NF4 4-bit QLoRA.
+- RuModernBERT and BGE-M3 use BF16 full fine-tuning with small batch sizes.
+- Hugging Face cache is stored at /workspace/hf_cache.
+- All runs are sequential to avoid simultaneous model downloads and GPU memory contention.
+- Install the dependencies in leaderboard_fusion/requirements.txt into the existing CUDA-compatible environment; install the PyTorch build that matches the rented GPU separately.
+
+## 8. Current status
+
+The trainers, fold merger, expert launchers, LightGBM alternative and V39 integration are committed to this branch. GitHub CI checks syntax only; it does not prove GPU runtime compatibility. No new expert has yet been trained on the Vast instance and no new Macro-F1 is claimed.
