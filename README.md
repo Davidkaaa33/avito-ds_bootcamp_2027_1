@@ -91,6 +91,16 @@ python leaderboard_fusion/run_public_qwen4b_inference.py \
 | `solve.py`, `model.py`, `lexical_rank.py` | Исходный CPU baseline |
 | `docs/assets/` | Пример задачи и график истории |
 
+## История разработки
+
+Полная хронология, сохранённые экспериментальные ветки и причины выбора финальной конфигурации вынесены в отдельные документы:
+
+- [Roadmap](ROADMAP.md) — этапы разработки от CPU baseline до подтверждённого Qwen fallback.
+- [Experiment register](docs/EXPERIMENT_REGISTER.md) — метрики, история отправок и каталог всех сохранённых веток.
+- [Decision log](docs/DECISIONS.md) — отрицательные абляции, ошибки и решения, повлиявшие на направление работы.
+
+Для проверки качества использовались cross-fitted / half-split validation, отдельная проверка полноты `chat_id` и проверка того, что предсказанная цена является точным фрагментом buyer-side сообщения. Full-validation score после подбора порогов отмечается как оптимистичный. Пример измеренной проблемы Services и выводы из неё приведены в [Decision Log](docs/DECISIONS.md).
+
 ## Предыдущие эксперименты
 
 - [Hybrid v6](HYBRID_V6_RESULTS.md) — локальные эксперименты с ранжированием и ручной семантической проверкой.
