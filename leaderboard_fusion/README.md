@@ -19,13 +19,15 @@ source /venv/main/bin/activate
 python -m pip install -r leaderboard_fusion/requirements.txt
 ```
 
-Run the complete experiment from training through comparison with one command:
+Run the complete experiment in the background (recommended for long Vast sessions):
 
 ```bash
-bash leaderboard_fusion/run_full_ensemble.sh
+bash leaderboard_fusion/launch_full_ensemble_background.sh
+bash leaderboard_fusion/check_full_ensemble.sh
+tail -f /workspace/experiments/leaderboard_full_ensemble.log
 ```
 
-This long-running orchestrator trains every expert, runs V39, runs the LightGBM alternative, and computes the paired OOF comparison. It preserves completed outputs and resumes interrupted expert training.
+The background launcher starts the full pipeline safely and records its PID/log. The orchestrator trains every expert, runs V39, runs the LightGBM alternative, and computes the paired OOF comparison. It preserves completed outputs and resumes interrupted expert training. To run interactively instead, use run_full_ensemble.sh.
 
 To train only the experts without running the meta-rankers, use:
 
