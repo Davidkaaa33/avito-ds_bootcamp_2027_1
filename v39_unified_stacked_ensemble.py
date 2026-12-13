@@ -317,6 +317,11 @@ def main():
 
     if not args.require_gpu:
         parser.error("V39 is GPU-only; pass --require-gpu")
+    args.backend = "catboost"
+    args.task_type = "GPU"
+    args.hgb_iterations = 300
+    if v38.CATBOOST_VERSION is None:
+        raise SystemExit("CatBoost is not installed; V39 will not use a CPU fallback.")
     if args.outer_folds < 3 or args.v34_inner_folds < 2 or args.v38_inner_folds < 3:
         parser.error("Invalid fold count")
     if args.iterations < 100 or args.threads < 1:
@@ -454,6 +459,9 @@ def main():
         ),
         "v38_oof_ranker_ensemble": v38.read_prediction_csv(
             v38_dir / "oof_ranker_ensemble.csv", val_rows
+        ),
+        "v38_oof_seed_812": v38.read_prediction_csv(
+            v38_dir / "oof_ranker_seed_812.csv", val_rows
         ),
     }
     v35_baseline_nested_ref = v38.read_prediction_csv(
@@ -683,37 +691,25 @@ def main():
     meta_val_pools = v38.candidate_sets(meta_val_data, len(val_rows))
     all_eligible = v38.eligible_indices(all_indices, truth, meta_val_pools)
 
-    # Full-data V34 models + V35 policy for masked-test base features.
-    full_v34_base_model = train_v34_stack(
-        old_val_data, truth, groups, all_indices
-    )
-    full_v34_candidate_model = train_v34_stack(
-        new_val_data, truth, groups, all_indices
-    )
-    old_test_data = v34_features(test_rows, test_scores[:len(SOURCES)], text_model)
-    new_test_data = v34_features(test_rows, test_scores, text_model)
-    v34_base_test = predict_v34_stack(
-        full_v34_base_model, old_test_data, len(test_rows),
-        np.arange(len(test_rows), dtype=np.int64),
-    )
-    v34_candidate_test = predict_v34_stack(
-        full_v34_candidate_model, new_test_data, len(test_rows),
-        np.arange(len(test_rows), dtype=np.int64),
-    )
+    # Use manifest-verified frozen masked-test predictions as deployment counterparts
+    # to the fold-generated V34/V35/V38 OOF meta-features.
     full_policy = fit_policy(
-        all_indices, verticals, truth, full_v34_base_oof, full_v34_candidate_oof
+        all_indices, verticals, truth,
+        references["v34_oof_baseline"], references["v34_oof_candidate"],
     )
-    test_verticals = np.asarray([row["vertical"] for row in test_rows], dtype=object)
-    v35_test = apply_policy_local(
-        full_policy, test_verticals, v34_base_test, v34_candidate_test
-    )
+    if full_policy != v35_report.get("full_validation_policy"):
+        raise ValueError("Recomputed V35 full-validation policy differs from its frozen report")
 
-    base_test_features = v38.build_features(test_rows, test_scores, text_model)
-    base_test_data = v38.add_none_candidates(base_test_features, test_rows, len(source_names))
-    full_v38_model, v38_test, v38_test_info = fit_base_ranker_and_predict(
-        base_val_data, truth, verticals, base_test_data, test_rows,
-        args, seed=81200,
-    )
+    v34_base_test = v38.read_prediction_csv(v34_dir / "baseline_masked.csv", test_rows)
+    v34_candidate_test = v38.read_prediction_csv(v34_dir / "answer_masked.csv", test_rows)
+    v35_test = v38.read_prediction_csv(v35_dir / "answer_masked.csv", test_rows)
+    v38_test = v38.read_prediction_csv(v38_dir / "answer_masked.csv", test_rows)
+    test_source_prediction_hashes = {
+        "v34_baseline_masked": sha(v34_dir / "baseline_masked.csv"),
+        "v34_candidate_masked": sha(v34_dir / "answer_masked.csv"),
+        "v35_selective_masked": sha(v35_dir / "answer_masked.csv"),
+        "v38_ranker_masked": sha(v38_dir / "answer_masked.csv"),
+    }
 
     meta_test_sources = list(test_scores)
     meta_test_sources.extend([
@@ -749,14 +745,9 @@ def main():
     answer_path = out / "answer_masked.csv"
     v38.save_predictions(answer_path, test_rows, test_prediction)
 
-    # Preserve the non-CatBoost and first-stage models needed to reproduce inference.
-    v34_base_path = out / "v34_baseline_stack.joblib"
-    v34_candidate_path = out / "v34_candidate_stack.joblib"
-    v38_base_path = out / "v38_base_ranker.cbm"
+    # Preserve the text stack and V35 deployment policy. The frozen V34/V38
+    # inference sources remain in their separately hash-verified input directories.
     text_copy = out / "text_model.joblib"
-    joblib.dump(full_v34_base_model, v34_base_path, compress=3)
-    joblib.dump(full_v34_candidate_model, v34_candidate_path, compress=3)
-    full_v38_model.save_model(str(v38_base_path))
     joblib.dump(text_model, text_copy, compress=3)
     write_json(out / "v35_policy.json", full_policy)
 
@@ -814,14 +805,9 @@ def main():
             "answer_sha256": sha(answer_path),
             "predicted_price_rows": int(np.sum(test_prediction != "NONE")),
             "predicted_none_rows": int(np.sum(test_prediction == "NONE")),
-            "v38_base_model": {
-                "backend": v38_test_info["backend"],
-                "seed": v38_test_info["seed"],
-                "path": str(v38_base_path),
-                "sha256": sha(v38_base_path),
-            },
             "v39_meta_models": model_files,
             "v35_policy": full_policy,
+            "source_prediction_sha256": test_source_prediction_hashes,
         },
         "leakage_controls": [
             "Locked development archive verified before loading.",
@@ -880,7 +866,7 @@ def main():
 
     output_files = [
         report_path, report_md, oof_path, answer_path,
-        v34_base_path, v34_candidate_path, v38_base_path, text_copy,
+        text_copy,
         out / "v35_policy.json",
         *[Path(item["path"]) for item in model_files],
     ]
