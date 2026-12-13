@@ -1,64 +1,105 @@
 # Leaderboard Fusion v1
 
-This branch adds an independently implemented Qwen-family expert and connects its candidate score maps to the existing V39 nested stack.
+The branch combines the strongest publicly reported model families with the existing eight frozen experts and the V39 candidate-level stack. It also provides a separate nested LightGBM ranker as an alternative to CatBoost.
 
-## 1. Train Qwen3-14B
+## Quick start on the Vast GPU instance
 
-From the repository root on the Vast GPU instance:
-
-\`\`\`bash
-bash leaderboard_fusion/run_qwen3_14b_expert.sh
-\`\`\`
-
-Monitor:
+From the repository root:
 
 \`\`\`bash
-bash leaderboard_fusion/check_qwen3_14b_expert.sh
-tail -f /workspace/experiments/qwen3_14b_expert.log
+git fetch origin
+git checkout experiment/leaderboard-fusion-v1
+git pull
 \`\`\`
 
-The run uses the locked /workspace/validation_lock/development.zip, trains on train.csv only, and writes the expert artifacts to /workspace/experiments/qwen3_14b_expert. It uses Qwen3-14B, BF16, LoRA r=32/alpha=64, two training epochs, 2,048-token training context, and a 16,384-token inference context.
-
-The adapter and score files stay outside GitHub. Do not upload the data archive, adapter weights, prediction CSVs, or cache to the repository.
-
-## 2. Add AvitoTech/avibe (optional second expert)
-
-After Qwen3-14B is complete and reviewed, the same trainer can be used for the Avito domain model:
+Install the additional packages into the existing CUDA-compatible environment. Do not replace PyTorch with an arbitrary wheel; install the build matching the rented GPU.
 
 \`\`\`bash
 source /venv/main/bin/activate
-python -u leaderboard_fusion/train_qwen_expert.py \
-  --archive /workspace/validation_lock/development.zip \
-  --model AvitoTech/avibe \
-  --output /workspace/experiments/avibe_expert \
-  --epochs 1 --scheduler-epochs 2 \
-  --train-max-seq-length 2048 --inference-max-context 8192 \
-  --effective-batch-size 32 --micro-batch-size 1 --score-batch-size 2
+python -m pip install -r leaderboard_fusion/requirements.txt
 \`\`\`
 
-This is an additional GPU run, not part of the initial Qwen3-14B run.
+Train all external experts sequentially:
 
-## 3. Fuse the external expert with V39
+\`\`\`bash
+bash leaderboard_fusion/run_all_experts.sh
+\`\`\`
+
+The top-level runner executes:
+1. Qwen3-14B BF16 LoRA (two epochs, train.csv only).
+2. Qwen3-8B five-fold QLoRA.
+3. Qwen2.5-7B-Instruct five-fold QLoRA.
+4. AvitoTech/avibe five-fold QLoRA.
+5. T-lite-it-1.0 five-fold QLoRA.
+6. RuModernBERT five-fold span QA.
+7. BGE-M3 five-fold span QA.
+
+Each family is trained sequentially. Completed folds and merged expert directories are preserved. QLoRA folds checkpoint every 100 optimizer steps; encoder folds checkpoint after each epoch. Rerunning the launchers resumes or skips completed work.
+
+Verify all seven merged expert directories and SHA-256 manifests:
+
+\`\`\`bash
+bash leaderboard_fusion/check_all_experts.sh
+\`\`\`
+
+## Run the unified ensemble
+
+V39 requires all seven external experts by default:
 
 \`\`\`bash
 bash leaderboard_fusion/run_leaderboard_fusion_v1.sh
 \`\`\`
 
-If /workspace/experiments/avibe_expert/artifact_manifest.json exists and verifies, the launcher includes it automatically. Otherwise it uses Qwen3-14B only.
+If you intentionally want to test a partial pool, set ALLOW_PARTIAL=1. The output is written to /workspace/experiments/leaderboard_fusion_v1. It does not update main, Hybrid v6, or prior experiment outputs.
 
-Check:
+Monitor and verify:
 
 \`\`\`bash
 bash leaderboard_fusion/check_leaderboard_fusion_v1.sh
 tail -f /workspace/experiments/leaderboard_fusion_v1.log
 \`\`\`
 
-The fusion run writes to /workspace/experiments/leaderboard_fusion_v1. It does not modify main, Hybrid v6, or the previous V39 output.
+## Run the LightGBM alternative
 
-## 4. Expected resources and limitations
+The LightGBM LambdaRank stack is evaluated separately with nested grouped cross-validation. It uses the same eight original and seven external candidate score maps, plus text/candidate features.
 
-Qwen3-14B BF16 LoRA is a multi-hour GPU run. A 70–80+ GiB BF16-capable GPU is recommended; an A800 80GB is allowed by the new fusion launcher. Runtime depends on GPU availability and the installed PyTorch/Transformers versions.
+\`\`\`bash
+bash leaderboard_fusion/run_lightgbm_meta.sh
+bash leaderboard_fusion/check_lightgbm_meta.sh
+\`\`\`
 
-The Qwen score maps are produced by a model trained on train.csv only. val.csv labels are used for diagnostics and nested meta-ranker evaluation, not Qwen training. The candidate score is the mean token log-likelihood margin versus NONE. This differs from the original author's exact training loop, so the public 0.94184 is a reference target, not a promised reproduction.
+It writes a nested OOF validation answer, a five-fold test ensemble answer, model reports and hash manifests to /workspace/experiments/leaderboard_lightgbm_v1.
 
-All external experts must have artifact_manifest.json with the exact development archive hash and SHA-256 hashes for their validation/test score files.
+## Individual family launchers
+
+The causal-LM fold runner accepts an expert directory name and a Hugging Face model ID:
+
+\`\`\`bash
+bash leaderboard_fusion/run_causal_family_5fold.sh qwen3_8b Qwen/Qwen3-8B
+\`\`\`
+
+The encoder fold runner accepts the model, epoch count, batch size, accumulation, learning rate and max sequence length:
+
+\`\`\`bash
+bash leaderboard_fusion/run_encoder_family_5fold.sh rumodernbert deepvk/RuModernBERT-base 4 8 4 0.00003 1024
+bash leaderboard_fusion/run_encoder_family_5fold.sh bge_m3 BAAI/bge-m3 2 8 2 0.00002 768 --freeze-word-embeddings
+\`\`\`
+
+Do not rerun an already merged expert with changed hyperparameters under the same directory name. Use a new experiment name/output path so the previous result remains intact.
+
+## GPU and storage requirements
+
+- Qwen3-14B uses BF16 full base weights with LoRA and requires at least 70 GiB VRAM in the launcher. A800 80GB and compatible A100 80GB devices are supported.
+- Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe and T-lite use NF4 4-bit QLoRA.
+- RuModernBERT and BGE-M3 use BF16 full fine-tuning.
+- The model cache is stored at /workspace/hf_cache.
+- All runs are sequential to avoid concurrent downloads and GPU memory contention.
+- Check free persistent disk before the first run; Qwen3-14B alone requires a large model cache. The launcher checks at least 45 GiB free workspace.
+
+## Data and leakage controls
+
+The only archive used by the runners is /workspace/validation_lock/development.zip. Each expert trains on train.csv only and exports score maps for val.csv and test.csv. Five-fold experts use buyer-text group isolation and average candidate-level margins across folds. The Qwen3-14B adapter is trained on all train.csv rows and is used unchanged for both val/test scoring.
+
+All candidate strings remain exact substrings. The causal experts score each candidate against NONE. The extractive experts combine start/end span evidence with a price-presence head. The V39 and LightGBM meta-rankers add one explicit NONE option per dialogue.
+
+Model weights, raw dialogue archives, score dumps, prediction files and caches stay outside GitHub. See THIRD_PARTY_METHODS.md and LEADERBOARD_FUSION_PLAN.md for methodology references, result caveats and the full experiment design.
