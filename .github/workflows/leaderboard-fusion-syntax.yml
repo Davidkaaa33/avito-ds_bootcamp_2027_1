@@ -1,0 +1,22 @@
+name: Leaderboard Fusion Syntax
+
+on:
+  push:
+    branches:
+      - experiment/leaderboard-fusion-v1
+  pull_request:
+    branches:
+      - experiment/leaderboard-fusion-v1
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python modules
+        run: python -m py_compile v39_unified_stacked_ensemble.py v38_candidate_meta_ranker.py leaderboard_fusion/train_qwen_expert.py
+      - name: Check shell scripts
+        run: bash -n leaderboard_fusion/run_qwen3_14b_expert.sh leaderboard_fusion/check_qwen3_14b_expert.sh leaderboard_fusion/run_leaderboard_fusion_v1.sh leaderboard_fusion/check_leaderboard_fusion_v1.sh
