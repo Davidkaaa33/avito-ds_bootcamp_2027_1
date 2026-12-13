@@ -149,7 +149,7 @@ The final README must clearly distinguish the confirmed submitted Hybrid v6 scor
 - V34 baseline, V34 candidate, V35 selective policy and V38 ranker are integrated as four additional candidate-level prediction sources.
 - Critical leakage guard: existing global OOF outputs are used only as references and integrity checks. For every V39 outer fold, V34/V35 and V38 signals are regenerated using only the outer-training partition. V39 is trained on those inner OOF signals and evaluated on untouched outer groups.
 - Outer evaluation: 5-fold StratifiedGroupKFold, seed 812. V34/V35 nested CV uses 5 outer / 3 inner folds within each outer-training partition. V38 base ranker uses 5 grouped folds within each outer-training partition.
-- Final deployment models: V39 CatBoost GPU QuerySoftMax, seeds 812 / 1493 / 2027, 650 iterations, depth 6. GPU fallback is disabled.
+- Final deployment models: V39 CatBoost GPU QuerySoftMax, seeds 812 / 1493 / 2027, 650 iterations, depth 6. GPU fallback is disabled. The V38 seed-812 model is used for masked-test meta-features to match the seed-812 V38 OOF feature used in meta-training; the V38 three-seed answer remains a comparison artifact.
 - Input checks: locked archive SHA, V34 artifact manifest, V35 development/V34 provenance, V38 strict-GPU report and artifact manifest, exact chat_id alignment for every score map and prediction file.
 - Runtime output: `/workspace/experiments/v39_unified_stacked_ensemble`; log: `/workspace/experiments/v39_unified_stacked_ensemble.log`.
 - Launcher: `bash run_v39_unified_stacked_ensemble.sh`.
