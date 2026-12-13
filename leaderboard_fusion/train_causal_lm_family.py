@@ -310,7 +310,7 @@ def render_prompt(tokenizer, row, max_tokens, prompt_profile="unified", generato
         raise ValueError(f"Empty prompt for chat_id={row['chat_id']}")
     return ids
 
-def encode_training_rows(rows, tokenizer, args):
+def encode_training_rows(rows, tokenizer, args, generator):
     examples = []
     skipped = 0
     for row in rows:
@@ -321,7 +321,7 @@ def encode_training_rows(rows, tokenizer, args):
         if not target_ids or len(target_ids) >= args.train_max_seq_length:
             skipped += 1
             continue
-        prefix = render_prompt(tokenizer, row, args.train_max_seq_length - len(target_ids), args.prompt_profile)
+        prefix = render_prompt(tokenizer, row, args.train_max_seq_length - len(target_ids), args.prompt_profile, generator)
         examples.append({
             "input_ids": prefix + target_ids,
             "labels": [-100] * len(prefix) + target_ids,
@@ -459,7 +459,7 @@ def load_model_and_tokenizer(args, resume):
     model.config.use_cache = False
     return model, tokenizer
 
-def train_adapter(model, tokenizer, rows, args, archive_sha):
+def train_adapter(model, tokenizer, rows, args, archive_sha, generator):
     vertical_counts = {}
     for row in rows:
         vertical_counts[row["vertical"]] = vertical_counts.get(row["vertical"], 0) + 1
@@ -467,7 +467,7 @@ def train_adapter(model, tokenizer, rows, args, archive_sha):
     for row in rows:
         row["_sample_weight"] = n / (4.0 * max(1, vertical_counts[row["vertical"]]))
 
-    examples, skipped = encode_training_rows(rows, tokenizer, args)
+    examples, skipped = encode_training_rows(rows, tokenizer, args, generator)
     trainable = [p for p in model.parameters() if p.requires_grad]
     if not trainable:
         raise RuntimeError("No trainable LoRA parameters")
@@ -624,8 +624,8 @@ def boundary_exact_match(text, query):
             return True
         start = pos + 1
 
-def generate_exact(model, tokenizer, row, args):
-    prefix = render_prompt(tokenizer, row, args.inference_max_context - args.max_new_tokens, args.prompt_profile)
+def generate_exact(model, tokenizer, row, args, generator):
+    prefix = render_prompt(tokenizer, row, args.inference_max_context - args.max_new_tokens, args.prompt_profile, generator)
     device = torch.device("cuda:0")
     ids = torch.tensor([prefix], dtype=torch.long, device=device)
     mask = torch.ones_like(ids)
@@ -703,7 +703,7 @@ def score_split(model, tokenizer, rows, generator, args, split):
     with score_path.open("w", encoding="utf-8") as stream:
         for i, row in enumerate(rows, start=1):
             spans = candidate_spans(row, generator)
-            generated = generate_exact(model, tokenizer, row, args)
+            generated = generate_exact(model, tokenizer, row, args, generator)
             if generated != "NONE":
                 spans = sorted(set(spans) | {generated})
             if split == "val" and row.get("target", "NONE") != "NONE":
@@ -752,7 +752,7 @@ def main():
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--revision", default=None)
-    parser.add_argument("--prompt-profile", choices=("unified", "qwen3_14b_reference"), default="unified")
+    parser.add_argument("--prompt-profile", choices=("unified", "qwen3_14b_reference", "qwen3_4b_candidate_context"), default="unified")
     parser.add_argument("--scheduler-epochs", type=int, default=None, help="Cosine schedule horizon; may exceed actual training epochs")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--fold", type=int, default=0, help="-1 trains on all train rows; otherwise hold out this fold")
@@ -820,14 +820,14 @@ def main():
         "quantization": args.quantization,
     }), flush=True)
 
+    generator = SpanCandidates(row["target"] for row in train_rows)
     model, tokenizer = load_model_and_tokenizer(args, args.resume)
-    training_report = train_adapter(model, tokenizer, fit_rows, args, archive_sha)
+    training_report = train_adapter(model, tokenizer, fit_rows, args, archive_sha, generator)
     resolved_revision = (
         getattr(model.config, "_commit_hash", None)
         or getattr(tokenizer, "init_kwargs", {}).get("_commit_hash")
         or args.revision
     )
-    generator = SpanCandidates(row["target"] for row in train_rows)
     val_result = score_split(model, tokenizer, val_rows, generator, args, "val")
     test_result = score_split(model, tokenizer, test_rows, generator, args, "test")
 
