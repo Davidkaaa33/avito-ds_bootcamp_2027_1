@@ -1,6 +1,42 @@
 # Цена торга
 
-## Лучшая версия: Hybrid v6
+## Лучшая подтверждённая версия: Qwen3-4B fallback
+
+**Подтверждённый результат Stepik: Macro-F1 = 0,91423.**
+
+| Метрика | Stepik (test) |
+| --- | ---: |
+| Goods | 0,951 |
+| Transport | 0,958 |
+| Realty | 0,920 |
+| Services | 0,828 |
+| **Macro-F1** | **0,91423** |
+
+Это результат конкретного отправленного fallback CSV. Основная модель — `Qwen/Qwen3-4B-Instruct-2507` с публичным LoRA-адаптером `SCAREDOFTHESIX/qwen3-4b-avito-price-fold0`. Инференс выполнен без дообучения. Локальная half-split оценка fallback — 0,9123; после калибровки порогов на всей validation получалось 0,9265 (оптимистичная оценка, не независимый holdout).
+
+Пороговые значения подтверждённого fallback: Goods 0.45, Transport 0.25, Realty 0.40, Services 0.50. На тесте было сформировано 3 349 строк: 1 216 цен и 2 133 `NONE`. Проверка подтвердила полное совпадение ID и наличие каждого предсказанного ценового фрагмента в сообщении покупателя.
+
+**Почему в main именно fallback:** более поздний двухадаптерный вариант fold0+fold1 показал half-split Macro-F1 0,90197 и не превзошёл fallback на локальной validation. Он сохранён как эксперимент, но не promoted.
+
+### Воспроизведение подтверждённого fallback
+
+Нужна A100/A800 с 80 GB VRAM для запуска в BF16 (или совместимая GPU с 4-bit режимом). Установите дополнительные зависимости в уже CUDA-совместимое окружение, не заменяя установленную сборку PyTorch:
+
+```bash
+source /venv/main/bin/activate
+python -m pip install -r requirements.txt
+python -m pip install -r leaderboard_fusion/requirements-qwen.txt
+python leaderboard_fusion/run_public_qwen4b_inference.py \
+  --archive "/путь/к/stepik-development.zip" \
+  --work-dir /workspace/experiments/qwen4b_fallback \
+  --mode fallback --no-4bit --chunk 4
+```
+
+Архив должен содержать `train.csv`, `val.csv` и `test.csv`. Скрипт загружает закреплённую версию upstream inference-кода и публичные веса с Hugging Face; он не обучает Qwen. Подбор порогов выполняется по размеченной validation. Итоговый файл и отчёт остаются в указанной рабочей директории и не добавляются в Git.
+
+Подробности и ограничения: [отчёт Qwen3-4B fallback](QWEN3_4B_FALLBACK_RESULTS.md).
+
+## Предыдущая подтверждённая версия: Hybrid v6
 
 **Подтверждённый результат Stepik (09.12.2026): Macro-F1 = 0,90214.**
 
