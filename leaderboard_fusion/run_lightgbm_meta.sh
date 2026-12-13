@@ -46,7 +46,7 @@ python -u leaderboard_fusion/train_lightgbm_meta.py \
   --min-child-samples 20 \
   --reg-lambda 5 \
   --threads 8 \
-  "\${EXPERT_ARGS[@]}" \
+  "${EXPERT_ARGS[@]}" \
   2>&1 | tee "$LOG"
 
 echo "LIGHTGBM META COMPLETE"
