@@ -61,8 +61,10 @@ for FOLD in 0 1 2 3 4; do
   fi
   mkdir -p "$OUT"
   RESUME_ARGS=()
+  TEE_ARGS=()
   if [[ -s "$OUT/trainer_state.pt" ]]; then
     RESUME_ARGS+=(--resume)
+    TEE_ARGS=(-a)
     echo "[$NAME] resuming fold $FOLD from its last checkpoint."
   elif find "$OUT" -mindepth 1 -maxdepth 1 -print -quit | grep -q .; then
     echo "[$NAME] incomplete output exists without a resumable trainer state: $OUT"
@@ -93,7 +95,7 @@ for FOLD in 0 1 2 3 4; do
     --checkpoint-steps 100 \
     "${RESUME_ARGS[@]}" \
     "${EXTRA_ARGS[@]}" \
-    2>&1 | tee "$LOG"
+    2>&1 | tee "${TEE_ARGS[@]}" "$LOG"
 done
 
 echo "[$NAME] merging five fold score maps"
