@@ -25,7 +25,10 @@ jobs:
             leaderboard_fusion/train_encoder_expert.py \
             leaderboard_fusion/merge_family_folds.py \
             leaderboard_fusion/train_lightgbm_meta.py \
-            leaderboard_fusion/compare_meta_rankers.py
+            leaderboard_fusion/compare_meta_rankers.py \
+            leaderboard_fusion/test_prompt_packing.py
+      - name: Test prompt packing without model downloads
+        run: python leaderboard_fusion/test_prompt_packing.py
       - name: Check shell scripts
         run: |
           bash -n \
