@@ -18,6 +18,7 @@ test ! -e "$PID_FILE" || { echo "PID file already exists: $PID_FILE"; exit 2; }
 
 EXPERT_NAMES=(
   qwen3_14b_expert
+  qwen3_4b_expert
   qwen3_8b_expert
   qwen25_7b_expert
   avibe_expert
