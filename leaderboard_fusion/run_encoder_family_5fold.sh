@@ -63,8 +63,10 @@ for FOLD in 0 1 2 3 4; do
     continue
   fi
   RESUME_ARGS=()
+  TEE_ARGS=()
   if [[ -s "$OUT/trainer_state.pt" ]]; then
     RESUME_ARGS+=(--resume)
+    TEE_ARGS=(-a)
     echo "[$NAME] resuming fold $FOLD from its last epoch checkpoint."
   elif find "$OUT" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null | grep -q .; then
     echo "[$NAME] incomplete fold output exists without a resumable state: $OUT"
@@ -90,7 +92,7 @@ for FOLD in 0 1 2 3 4; do
     --max-span-tokens 24 \
     "${RESUME_ARGS[@]}" \
     "${EXTRA_ARGS[@]}" \
-    2>&1 | tee "$LOG"
+    2>&1 | tee "${TEE_ARGS[@]}" "$LOG"
 done
 
 echo "[$NAME] merging five fold score maps"
