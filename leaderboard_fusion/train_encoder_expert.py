@@ -555,6 +555,10 @@ def main():
     model.load_state_dict(load_file(str(best_model_path)))
     model.eval()
 
+    resolved_revision = (
+        getattr(model.encoder.config, "_commit_hash", None)
+        or getattr(tokenizer, "init_kwargs", {}).get("_commit_hash")
+    )
     val_maps, val_predictions = score_records(
         model, val_records, tokenizer.pad_token_id, args, device
     )
@@ -571,6 +575,7 @@ def main():
     covered = np.asarray([truth[i] in record["scores"] for i, record in enumerate(val_maps)])
     report = {
         "model": args.model,
+        "resolved_revision": resolved_revision,
         "archive_sha256": archive_sha,
         "fold": args.fold,
         "fold_count": args.folds,
@@ -624,6 +629,7 @@ def main():
         "recipe": {
             "archive": archive_sha,
             "model": args.model,
+            "revision": resolved_revision,
             "fold": args.fold,
             "fold_count": args.folds,
             "seed": args.seed,
