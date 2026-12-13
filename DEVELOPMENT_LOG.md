@@ -236,3 +236,13 @@ Copy this block for each subsequent run:
 - Expanded the V39 CatBoost and nested LightGBM input pools, hash checks, launchers and reports from seven to nine external experts. Updated the research plan, public-method attribution and model-card references.
 - Added a versioned background launcher and corrected the README/CI path so the documented full Vast workflow exists on this branch.
 - GitHub Actions syntax checks are used as source validation only. No GPU training has been executed in this turn, and no new Macro-F1 is claimed. The next execution gate is a GPU smoke test of Qwen3-14B 16k BF16, Qwen3-4B QLoRA and USER-bge-m3 BF16 before the full nine-expert run.
+
+
+### 2026-12-13 — public ready-weight inference-only submission path
+
+- Audited the four highest-scoring public solution repositories for downloadable task-trained artifacts, including GitHub releases and repository contents.
+- Found two public Qwen3-4B LoRA adapters from SCAREDOFTHESIX: fold0 and fold1. Their README identifies them as the adapters used in the author's 0.92437 full blend.
+- Confirmed the 0.94184 Qwen3-14B author explicitly excludes the trained adapter weights from the repository; the 0.93542 four-family repository exposes code/reports but no ready-to-load task-trained checkpoints or GitHub releases. The other audited repositories do not provide a complete ready-weight bundle.
+- Added `leaderboard_fusion/run_public_qwen4b_inference.py`: it pins the upstream SCAREDOFTHESIX source commit, loads both released adapters with `--skip-train`, obtains OOF validation scores and averaged test scores, calibrates only per-vertical thresholds on val, and writes a validated `answer.csv`.
+- This path does not fine-tune Qwen or train encoder/classical/meta models. It is intentionally a Qwen-only ready-adapter baseline, not a reproduction of the author's full 0.92437 blend. No Stepik submission or new score has been produced yet.
+- GitHub Actions syntax validation passed for the new inference runner (workflow run #130).
