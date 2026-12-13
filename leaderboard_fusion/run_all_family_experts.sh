@@ -6,9 +6,10 @@ test "$(git branch --show-current)" = "experiment/leaderboard-fusion-v1" || {
   echo "Wrong branch. Expected experiment/leaderboard-fusion-v1"; exit 2;
 }
 
-# Four-family 0.93542 reference: AvitoTech/avibe + Qwen3-8B +
-# Qwen2.5-7B + RuModernBERT. T-lite and BGE-M3 add complementary signal
-# from the separate 0.927 reference solution.
+# Four-family 0.93542 reference plus the independent Qwen3-4B candidate scorer.
+# The 4B expert uses candidate-focused dialogue packing from the 0.92437 solution,
+# but is trained on train.csv-only group folds to keep V39 validation leakage-safe.
+bash leaderboard_fusion/run_causal_family_5fold.sh qwen3_4b Qwen/Qwen3-4B-Instruct-2507 --prompt-profile qwen3_4b_candidate_context
 bash leaderboard_fusion/run_causal_family_5fold.sh qwen3_8b Qwen/Qwen3-8B
 bash leaderboard_fusion/run_causal_family_5fold.sh qwen25_7b Qwen/Qwen2.5-7B-Instruct
 bash leaderboard_fusion/run_causal_family_5fold.sh avibe AvitoTech/avibe
