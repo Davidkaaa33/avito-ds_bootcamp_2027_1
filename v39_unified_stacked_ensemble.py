@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """V39: leakage-safe nested stack over frozen experts + V34/V35/V38 rankers.
 
-The eight frozen score-map experts remain the candidate foundation. V34 baseline,
-V34 candidate, V35 selective policy, and V38 CatBoost ranker are regenerated
-inside every outer fold. Their predictions become four additional candidate
-sources for the V39 meta-ranker. Existing OOF artifacts are integrity-checked
-and used as references, never blindly reused as cross-fold meta-features.
+The original eight frozen score-map experts remain the candidate foundation.
+Optional external experts can be appended as independently generated score maps.
+V34 baseline, V34 candidate, V35 selective policy, and V38 CatBoost ranker are
+regenerated inside every outer fold. Their predictions become four additional
+candidate sources for the V39 meta-ranker. Existing OOF artifacts are integrity-
+checked and used as references, never blindly reused as cross-fold meta-features.
 """
 import argparse
 import json
