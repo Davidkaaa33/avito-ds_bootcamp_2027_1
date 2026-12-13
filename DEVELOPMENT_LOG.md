@@ -182,3 +182,10 @@ Copy this block for each subsequent run:
 - The V39 report records SHA-256 for V34 baseline/candidate OOF, V35 nested baseline/candidate/selective OOF, and V38 ensemble/seed-812 OOF references.
 - Added a GitHub Actions syntax check for the V38/V39 Python modules and both shell scripts; latest run passed.
 - Additional code commits: `701c4f041e9ea4f66090289d376dd14b6ecba8d0` (seed-matched V38 inference), `2b2bbfb2d5eacd2c3168d95aaabf9360c636b964` (reference prediction hashes), `a76ef3105041efb32143671c7d336f468542193e` (protocol clarification), `d51fd73be057a299d35a19ec541225c7c6125c4a` (plan update).
+
+
+### 2026-12-13 — V39 final V38 provenance pin
+- V39 now pins the exact completed V38 artifact-manifest SHA-256 (`8bc0ca86054f497beb284b829d828494d364cd96f38bf9a96fabb7373b67617a`) and checks that the V38 source module SHA-256 matches the code hash recorded by that manifest.
+- The A100X launcher independently pins the V38 report and artifact-manifest hashes before launch.
+- Code commit: `2b5a507f7c545737eefefb0d8bac4e0538bfc2a6`; launcher commit: `ccbf5565a7992838f2ba3ff6d9b6fde8e4e8e5b5`.
+- Last confirmed GitHub Actions syntax run: `49046780598` passed Python compilation and shell syntax checks before this final runtime-only hash guard was added. No GPU run has been started.
