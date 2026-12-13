@@ -313,6 +313,7 @@ def main():
             "archive": archive_sha,
             "model": "LightGBMRanker",
             "external_experts": source_names[8:],
+            "trainer_sha256": sha(Path(__file__).resolve()),
             "method": "nested candidate-level lambdarank over frozen/external expert score maps",
         },
         "files": files,
