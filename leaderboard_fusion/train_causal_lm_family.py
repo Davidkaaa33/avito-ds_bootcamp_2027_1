@@ -333,8 +333,12 @@ def train_adapter(model, tokenizer, rows, args, archive_sha):
             "global_step": global_step,
         }, state_path)
 
+    if not state_path.is_file():
+        # Persist the initial adapter and optimizer state so an early interruption
+        # can resume without discarding the first fold's setup.
+        save_checkpoint(1, 0)
+
     device = torch.device("cuda:0")
-    rng = random.Random(args.seed)
     for epoch in range(start_epoch, args.epochs + 1):
         batches = length_grouped_batches(
             examples, args.effective_batch_size, args.length_group_batches, args.seed + epoch
