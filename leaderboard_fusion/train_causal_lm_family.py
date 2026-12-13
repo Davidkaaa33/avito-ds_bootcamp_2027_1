@@ -134,16 +134,13 @@ def clip_candidate_message(text, offsets):
 
 def candidate_context_lines(row, generator):
     turns = json.loads(row["payload"])
-    offsets = {
-        index: sorted(generator(str(turn.get("text") or "")))
-        for index, turn in enumerate(turns)
-    }
+    texts = [str(turn.get("text") or "").strip() for turn in turns]
+    offsets = {index: sorted(generator(text)) for index, text in enumerate(texts)}
     lines, important, previous = [], [], None
     counts = []
     for index, turn in enumerate(turns):
         seller = bool(turn["side"])
-        text = str(turn.get("text") or "").strip()
-        offsets[index] = sorted(generator(text))
+        text = texts[index]
         if previous == (seller, text) and not offsets[index]:
             counts[-1] += 1
             continue
