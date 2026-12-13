@@ -67,7 +67,7 @@ python -u leaderboard_fusion/train_causal_lm_family.py \
   --lora-rank 32 \
   --lora-alpha 64 \
   --checkpoint-steps 100 \
-  "\${RESUME_ARGS[@]}" \
+  "${RESUME_ARGS[@]}" \
   2>&1 | tee "$LOG"
 
 echo "QWEN3-14B EXPERT COMPLETE"
