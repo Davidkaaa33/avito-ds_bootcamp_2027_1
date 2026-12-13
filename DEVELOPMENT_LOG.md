@@ -213,3 +213,15 @@ Copy this block for each subsequent run:
 - Added persistent Hugging Face cache settings to the Qwen launcher (HF_HOME=/workspace/hf_cache, XET disabled).
 - Latest syntax workflow run 49137077533 completed successfully after the launcher update.
 - Runtime is still not started: no remote GPU instance was accessed from this chat. The launcher will validate BF16 support and at least 70 GiB VRAM before starting training.
+
+
+### 2026-12-13 — Complete multi-family leaderboard fusion implementation
+- Expanded the initial Qwen3-14B experiment into a seven-expert external pool: Qwen3-14B, Qwen3-8B, Qwen2.5-7B-Instruct, AvitoTech/avibe, T-lite-it-1.0, RuModernBERT-base and BGE-M3.
+- Added a resumable answer-only QLoRA trainer for the four smaller causal-LM families. Each family uses five buyer-text-group-disjoint folds, scores exact candidate strings by mean log-likelihood margin versus NONE, and merges fold score maps with archive/model-revision/trainer-hash provenance.
+- Reworked the Qwen3-14B launcher to use the same resumable trainer in BF16, pinned to the Qwen3-14B model revision, trained on train.csv only.
+- Added a five-fold extractive span trainer for RuModernBERT and BGE-M3, with start/end span heads, a price-presence head, exact character-to-token alignment, head-tail truncation, per-vertical weighting and epoch checkpoints.
+- Added a separate nested five-fold LightGBM LambdaRank candidate ranker using the same eight frozen and seven external score maps. It is an alternative to V39 CatBoost, not an external frozen expert.
+- Added one-command expert training, fold merging, all-expert hash checking, V39 fusion and LightGBM launch/check scripts. The full V39/LightGBM launchers require all seven external experts unless a partial experiment is explicitly requested.
+- Updated the authoritative development plan, experiment plan, root README, detailed workflow README and public-method/model-provenance record.
+- GitHub Actions run 49142311926 completed successfully: all Python files compile and all expert/fusion shell scripts pass bash syntax checks.
+- No Vast GPU training was started from this chat. No external weights have yet been downloaded, no new validation Macro-F1 has been measured, and no new Stepik submission file is claimed. Next step is to run leaderboard_fusion/run_all_experts.sh on the persistent Vast instance, then compare V39 and LightGBM nested Macro-F1.
