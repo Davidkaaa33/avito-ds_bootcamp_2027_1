@@ -27,7 +27,7 @@ EXPERT_NAMES=(
 )
 EXPERT_ARGS=()
 MISSING=()
-for NAME in "\${EXPERT_NAMES[@]}"; do
+for NAME in "${EXPERT_NAMES[@]}"; do
   DIR="/workspace/experiments/$NAME"
   if [[ -s "$DIR/artifact_manifest.json" ]]; then
     echo "Including expert: $NAME"
@@ -42,9 +42,9 @@ if [[ ! -s "/workspace/experiments/qwen3_14b_expert/artifact_manifest.json" ]]; 
   echo "Qwen3-14B is the primary external expert and is required."
   exit 2
 fi
-if [[ \${#MISSING[@]} -gt 0 && "\${ALLOW_PARTIAL:-0}" != "1" ]]; then
+if [[ ${#MISSING[@]} -gt 0 && "${ALLOW_PARTIAL:-0}" != "1" ]]; then
   echo "The full expert pool is incomplete. Train missing experts first:"
-  printf '  - %s\n' "\${MISSING[@]}"
+  printf '  - %s\n' "${MISSING[@]}"
   echo "For a deliberate partial experiment only, set ALLOW_PARTIAL=1."
   exit 2
 fi
@@ -81,7 +81,7 @@ nohup python -u v39_unified_stacked_ensemble.py \
   --vertical-weight-power 0.5 \
   --require-gpu \
   --allow-compatible-gpu \
-  "\${EXPERT_ARGS[@]}" \
+  "${EXPERT_ARGS[@]}" \
   > "$LOG" 2>&1 < /dev/null &
 
 PID=$!
