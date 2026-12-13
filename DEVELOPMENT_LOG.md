@@ -207,3 +207,9 @@ Copy this block for each subsequent run:
 - Added a GitHub Actions syntax workflow for the new trainer, V39 integration and launch/status scripts.
 - GitHub Actions run 49136823985 completed successfully: Python compilation and shell syntax checks passed.
 - No remote GPU training or Stepik submission has been started. The Qwen3-14B and V39 runs remain pending execution on the Vast instance.
+
+
+### 2026-12-13 — Qwen expert launch preflight
+- Added persistent Hugging Face cache settings to the Qwen launcher (HF_HOME=/workspace/hf_cache, XET disabled).
+- Latest syntax workflow run 49137077533 completed successfully after the launcher update.
+- Runtime is still not started: no remote GPU instance was accessed from this chat. The launcher will validate BF16 support and at least 70 GiB VRAM before starting training.
