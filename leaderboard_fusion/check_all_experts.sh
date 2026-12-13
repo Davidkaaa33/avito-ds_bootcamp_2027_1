@@ -11,6 +11,7 @@ NAMES=(
   tlite_expert
   rumodernbert_expert
   bge_m3_expert
+  user_bge_m3_expert
 )
 
 python - <<'PY'
