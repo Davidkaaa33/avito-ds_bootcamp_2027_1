@@ -98,17 +98,36 @@ def format_dialogue(row):
     parts = [f'Категория: {row["vertical"]}\n']
     cursor = len(parts[0])
     message_positions = []
-    for turn in turns:
+    i = 0
+    while i < len(turns):
+        turn = turns[i]
         role = "[S] " if bool(turn["side"]) else "[B] "
+        original = str(turn.get("text") or "").replace("\r", " ").replace("\x1d", " ")
+        if original.strip() == "<IMAGE>":
+            j = i + 1
+            while (
+                j < len(turns)
+                and bool(turns[j]["side"]) == bool(turn["side"])
+                and str(turns[j].get("text") or "").strip() == "<IMAGE>"
+            ):
+                j += 1
+            parts.append(role)
+            parts.append(f"<IMAGE> x{j - i}")
+            cursor += len(role) + len(f"<IMAGE> x{j - i}")
+            parts.append("\n")
+            cursor += 1
+            message_positions.extend([[] for _ in range(i, j)])
+            i = j
+            continue
         parts.append(role)
         cursor += len(role)
-        original = str(turn.get("text") or "").replace("\r", " ").replace("\x1d", " ")
-        positions = [cursor + i for i in range(len(original))]
+        positions = [cursor + offset for offset in range(len(original))]
         message_positions.append(positions)
         parts.append(original)
         cursor += len(original)
         parts.append("\n")
         cursor += 1
+        i += 1
     return "".join(parts), turns, message_positions
 
 
