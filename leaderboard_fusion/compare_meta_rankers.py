@@ -108,6 +108,7 @@ def main():
         "archive_sha256": archive_sha,
         "rows": len(val_rows),
         "group_definition": "NFKC-normalized buyer-side dialogue text; short texts fall back to chat_id",
+        "protocol_note": "LightGBM outer folds use buyer-text groups; V39's nested OOF predictions retain the established validation_guard full-dialogue group protocol. The paired bootstrap clusters by buyer-text groups, a stricter resampling unit.",
         "v39": {
             "nested_macro_f1": v39_metrics["macro_f1"],
             "metrics": v39_metrics,
