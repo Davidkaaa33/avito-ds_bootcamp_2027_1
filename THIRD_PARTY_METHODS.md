@@ -20,7 +20,8 @@ A separately mentioned 0.947 validation result is not ranked as a Stepik score b
 
 ### Generative answer-only experts
 - [Qwen3-14B](https://huggingface.co/Qwen/Qwen3-14B) — the highest reported single-model result. We train a BF16 LoRA adapter on train.csv only and export exact-generation diagnostics plus candidate log-likelihood margins against NONE.
-- [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) — five-fold QLoRA expert with candidate-focused message windows and token-budget-aware dialogue packing. The public solution reports a 0.92437 blend; our V39-compatible variant trains only on train.csv group folds.\n- [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) — five-fold QLoRA expert.
+- [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) — five-fold QLoRA expert with candidate-focused message windows and token-budget-aware dialogue packing. The public solution reports a 0.92437 blend; our V39-compatible variant trains only on train.csv group folds.
+- [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) — five-fold QLoRA expert.
 - [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) — five-fold QLoRA expert.
 - [AvitoTech/avibe](https://huggingface.co/AvitoTech/avibe) — Avito-domain Qwen-family model; five-fold QLoRA expert.
 - [t-tech/T-lite-it-1.0](https://huggingface.co/t-tech/T-lite-it-1.0) — complementary Russian instruction model; five-fold QLoRA expert.
@@ -29,7 +30,8 @@ Each generative expert scores exact candidate strings using mean token log-likel
 
 ### Extractive span experts
 - [deepvk/RuModernBERT-base](https://huggingface.co/deepvk/RuModernBERT-base) — five-fold start/end span QA plus price-presence head.
-- [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) — five-fold multilingual span QA plus price-presence head.\n- [deepvk/USER-bge-m3](https://huggingface.co/deepvk/USER-bge-m3) — five-fold Russian-focused span QA plus price-presence head; the model card documents XLM-RoBERTa, 1,024-dimensional embeddings and an 8,192-token positional limit.
+- [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) — five-fold multilingual span QA plus price-presence head.
+- [deepvk/USER-bge-m3](https://huggingface.co/deepvk/USER-bge-m3) — five-fold Russian-focused span QA plus price-presence head; the model card documents XLM-RoBERTa, 1,024-dimensional embeddings and an 8,192-token positional limit.
 
 For each exact candidate occurrence, the encoder expert combines start/end span margin against CLS/null with the price-presence logit. Candidate text is never normalized before output.
 
