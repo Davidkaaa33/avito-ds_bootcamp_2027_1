@@ -12,7 +12,7 @@
 - [V38 CatBoost GPU report](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/v38-catboost-gpu) — grouped OOF Macro-F1 0.907056; paired interval vs V35 crosses zero, so this is a strong but not yet confirmed improvement.
 - Candidate recall audit: 2,267/2,281 exact gold spans present (99.386%); 14 gold spans remain absent.
 
-V39 uses nested grouped cross-fitting: V34/V35/V38 predictions are regenerated inside each outer-training partition rather than reusing global OOF outputs as meta-features. Runtime is pending launch on the existing A100X. Keep the confirmed Hybrid v6 submission and `main` unchanged until a stable, independently validated improvement is established.
+V39 uses nested grouped cross-fitting: V34/V35/V38 predictions are regenerated inside each outer-training partition rather than reusing global OOF outputs as meta-features. The leaderboard-fusion launcher accepts the existing A100X and compatible A100/A800 GPUs with at least 70 GiB VRAM; no remote GPU run has been started yet. Keep the confirmed Hybrid v6 submission and `main` unchanged until a stable, independently validated improvement is established.
 
 Новые разработки являются экспериментальными. Подтверждённый результат Hybrid v6 ниже остаётся единственным заявленным результатом Stepik, пока новый вариант не пройдёт независимую проверку и отдельную отправку.
 
