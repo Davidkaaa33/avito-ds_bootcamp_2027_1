@@ -74,9 +74,14 @@ The LightGBM implementation is a second meta-ranker experiment, not an external 
 ## 6. Run order
 
 ### Stage A — all external experts
-On the Vast GPU instance, checkout this branch and run the complete workflow:
+On the Vast GPU instance, checkout this branch and start the complete workflow in the background:
 
-    bash leaderboard_fusion/run_full_ensemble.sh
+    bash leaderboard_fusion/launch_full_ensemble_background.sh
+
+Monitor it with:
+
+    bash leaderboard_fusion/check_full_ensemble.sh
+    tail -f /workspace/experiments/leaderboard_full_ensemble.log
 
 This trains Qwen3-14B, then Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe, T-lite, RuModernBERT and BGE-M3; runs V39; runs the LightGBM alternative; and computes the paired OOF comparison. The family runners are sequential, preserve completed folds, and resume causal-LM folds from periodic checkpoints and encoder folds from epoch checkpoints. To train experts only, use run_all_experts.sh.
 
