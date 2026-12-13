@@ -1,8 +1,12 @@
-torch>=2.6
+# Install a CUDA-matched PyTorch build separately for the rented GPU.
 transformers>=4.51
 peft>=0.15
 accelerate>=1.6
+bitsandbytes>=0.44.1
 safetensors>=0.5
 numpy>=1.26
+pandas>=2.2
 scikit-learn>=1.5
+threadpoolctl>=3.5
 catboost==1.2.10
+lightgbm>=4.5
