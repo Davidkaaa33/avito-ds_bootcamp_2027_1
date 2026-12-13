@@ -17,6 +17,22 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Python modules
-        run: python -m py_compile v39_unified_stacked_ensemble.py v38_candidate_meta_ranker.py leaderboard_fusion/train_qwen_expert.py
+        run: |
+          python -m py_compile \
+            v39_unified_stacked_ensemble.py \
+            v38_candidate_meta_ranker.py \
+            leaderboard_fusion/train_causal_lm_family.py \
+            leaderboard_fusion/train_encoder_expert.py \
+            leaderboard_fusion/merge_family_folds.py
       - name: Check shell scripts
-        run: bash -n leaderboard_fusion/run_qwen3_14b_expert.sh leaderboard_fusion/check_qwen3_14b_expert.sh leaderboard_fusion/run_leaderboard_fusion_v1.sh leaderboard_fusion/check_leaderboard_fusion_v1.sh
+        run: |
+          bash -n \
+            leaderboard_fusion/run_qwen3_14b_expert.sh \
+            leaderboard_fusion/check_qwen3_14b_expert.sh \
+            leaderboard_fusion/run_causal_family_5fold.sh \
+            leaderboard_fusion/run_encoder_family_5fold.sh \
+            leaderboard_fusion/run_all_family_experts.sh \
+            leaderboard_fusion/run_all_experts.sh \
+            leaderboard_fusion/check_all_experts.sh \
+            leaderboard_fusion/run_leaderboard_fusion_v1.sh \
+            leaderboard_fusion/check_leaderboard_fusion_v1.sh
