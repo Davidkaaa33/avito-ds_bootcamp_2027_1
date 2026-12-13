@@ -20,7 +20,7 @@ mkdir -p "$HF_HOME" /workspace/experiments
 
 ARCHIVE="/workspace/validation_lock/development.zip"
 FOLD_ROOT="/workspace/experiments/leaderboard_family_runs/$NAME"
-MERGED="/workspace/experiments/\${NAME}_expert"
+MERGED="/workspace/experiments/${NAME}_expert"
 mkdir -p "$FOLD_ROOT"
 
 test "$(git branch --show-current)" = "experiment/leaderboard-fusion-v1" || {
@@ -91,15 +91,15 @@ for FOLD in 0 1 2 3 4; do
     --lora-rank 16 \
     --lora-alpha 32 \
     --checkpoint-steps 100 \
-    "\${RESUME_ARGS[@]}" \
-    "\${EXTRA_ARGS[@]}" \
+    "${RESUME_ARGS[@]}" \
+    "${EXTRA_ARGS[@]}" \
     2>&1 | tee "$LOG"
 done
 
 echo "[$NAME] merging five fold score maps"
 python -u leaderboard_fusion/merge_family_folds.py \
   --archive "$ARCHIVE" \
-  --fold-dirs "\${FOLD_DIRS[@]}" \
+  --fold-dirs "${FOLD_DIRS[@]}" \
   --output "$MERGED" \
   --expected-folds 5
 
