@@ -1,24 +1,25 @@
-# V38 Candidate-Level Meta-Ranker — authoritative development plan
+# V39 Nested Unified Stacked Ensemble — authoritative development plan
 
 **Status:** active development direction  
-**Branch:** `experiment/v38-candidate-meta-ranker`  
+**Branch:** `experiment/v39-unified-stacked-ensemble`  
 **Submission reference:** the confirmed Hybrid v6 submission remains untouched.  
-**Scope:** strengthen one candidate-level ensemble. Do not start unrelated model families unless a measured failure proves that a new expert is necessary.
+**Scope:** strengthen one unified candidate-level stack. Preserve the eight frozen experts and integrate V34, V35 and V38 through leakage-safe nested OOF features. Do not start unrelated model families unless measured error analysis proves that a new expert is necessary.
 
 This file supersedes the earlier exploratory GPU-stage roadmap in this branch. The goal is not to accumulate model versions; it is to improve one fixed architecture with controlled, reproducible experiments.
 
 ## 1. Fixed architecture
 
-The candidate-level ensemble is the only primary development track:
+The only primary development track is the unified candidate-level stack:
 
-1. **V33 ruRoBERTa-large** — strongest confirmed neural expert in the current experiment history; retain as a core source.
-2. **Hybrid CPU / V34 stack** — complementary ranking and contextual signals.
-3. **Hard Negative expert** — additional hard-candidate discrimination.
-4. **V36 listwise ruRoBERTa expert** — optional complementary source; include only if its independently evaluated scores add value.
-5. **Candidate-level meta-ranker** — learns to rank the union of candidate price spans and the explicit NONE option using expert scores, ranks, margins, agreement, candidate/text features and vertical context.
-6. **Final prediction** — exact source span or `NONE`.
+1. **Eight frozen candidate-score experts** — five original score sources (`roberta_run`, `roberta_v2`, `qwen_v1`, `qwen7b_v1`, `choice_v1`), V33 synthetic counterfactual, Hard Negative v1 and V36 listwise RoBERTa.
+2. **Candidate union** — exact source spans, source availability, scores, ranks, margins, agreement, lexical/text features and vertical context; explicit NONE option.
+3. **V34 baseline/candidate stacks** — two complementary candidate decisions.
+4. **V35 selective vertical policy** — chooses between V34 baseline and candidate per vertical.
+5. **V38 CatBoost GPU ranker** — QuerySoftMax over the original eight-expert candidate pool.
+6. **V39 second-level meta-ranker** — CatBoost GPU QuerySoftMax over the original candidate pool plus four fold-generated prediction sources: V34 baseline, V34 candidate, V35 selective and V38 ranker.
+7. **Final prediction** — exact original price span or `NONE`.
 
-V34 remains a trusted baseline. V35's vertical policy is a controlled comparison, not a replacement for the candidate-level meta-ranker.
+V34 remains the trusted baseline, V35 is the nested vertical-policy reference, and V38 is the current strong first-level GPU ranker. V39 is the only next primary experiment. No independent encoder family is to be started unless the error analysis identifies a candidate-generation gap that the fixed experts cannot address.
 
 ## 2. Work sequence — do not skip or reorder
 
@@ -42,8 +43,9 @@ If gold is absent, improve candidate generation/coverage. If gold is present but
 
 ### Stage C — build honest candidate-level OOF features
 - Generate candidate-level features from frozen expert scores.
-- Every row used to train the meta-ranker must have out-of-fold expert predictions relative to its dialogue/group.
-- Keep dialogue groups disjoint across folds; verify no group overlap.
+- Every row used to train a meta-ranker must have out-of-fold expert predictions relative to its dialogue/group.
+- For a second-level stack, regenerate V34/V35/V38 predictions inside each outer-training partition. Global OOF predictions are not sufficient: predictions for meta-training rows may otherwise come from models that saw the outer-held-out labels.
+- Keep dialogue groups disjoint across outer and inner folds; verify no group overlap.
 - Include explicit NONE handling and do not silently label positive dialogues as NONE when the gold candidate is missing.
 - Preserve exact candidate strings and source offsets where applicable.
 
@@ -86,6 +88,8 @@ A small point estimate gain whose paired interval includes zero is **promising, 
 | V35 selective vertical policy | 0.905185 nested outer macro-F1 | +0.001319 vs baseline; +0.000886 vs V34 |
 | V35 paired delta vs baseline | 95% CI [-0.002305, 0.006198] | Not statistically conclusive |
 | V35 paired delta vs V34 | 95% CI [-0.002140, 0.004270] | Not statistically conclusive |
+| V38 strict CatBoost GPU OOF ensemble | 0.907056 | Strong point estimate; per-vertical F1 Goods 0.960526, Transport 0.948600, Realty 0.901252, Services 0.817844 |
+| V38 paired delta vs V35 | 95% CI [-0.005415, 0.009261] | Inconclusive; interval crosses zero |
 
 The V35 nested estimate is useful evidence but does **not** establish a robust win. The full-validation policy is for masked-test inference only; its in-sample validation score is not a generalization estimate.
 
@@ -128,32 +132,36 @@ The final submission package must include:
 
 The final README must clearly distinguish the confirmed submitted Hybrid v6 score from any newer development-only estimate. Never describe a development estimate as a Stepik score.
 
-## 6. Current execution step — V38 Candidate-Level Meta-Ranker
+## 6. Current execution step — V39 Nested Unified Stacked Ensemble
 
-### Completed: candidate-pool audit
-- Locked development validation: 6,598 rows; 2,281 positive targets.
-- Exact gold-span union recall: 2,267/2,281 = 0.993862 (99.386%); 14 gold spans are absent.
-- Macro recall across Goods / Transport / Realty / Services: 0.990170.
-- Mean candidate count: 2.064 per dialogue.
-- V33 adds 15 newly covered gold targets. Hard Negative v1, V36 and the V34 OOF selected span add zero additional gold coverage.
-- Per-vertical recall: Goods 600/604 (0.993377), Transport 1,183/1,188 (0.995791), Realty 356/358 (0.994413), Services 128/131 (0.977099).
-- Audit output: /workspace/experiments/candidate_recall_v1; report hashes are recorded in DEVELOPMENT_LOG.md.
+### V38 result — completed and frozen
+- Strict CatBoost GPU QuerySoftMax run completed on A100X.
+- Development archive SHA-256: `f71ef5339de345eb39801cded805ffee4114de0cc709466cdcb7a60f27b0218e`.
+- Candidate recall: 2,267/2,281 = 0.993862 (99.386%); 14 gold spans remain absent.
+- V38 three-seed OOF ensemble Macro-F1: 0.907056.
+- Per-vertical F1: Goods 0.960526; Transport 0.948600; Realty 0.901252; Services 0.817844.
+- Paired group-bootstrap 95% delta CI: vs V34 baseline [-0.005012, 0.011821]; vs V34 candidate [-0.004437, 0.010104]; vs V35 selective [-0.005415, 0.009261].
+- Interpretation: promising point estimate, not a confirmed improvement. Preserve V38 as a frozen first-level ranker.
 
-### Now: train V38
-Run on the existing A100X instance only:
-```bash
-bash run_v38_candidate_meta_ranker.sh
-```
+### V39 — current implementation
+- Branch: `experiment/v39-unified-stacked-ensemble`, based on the completed V38 CatBoost GPU branch.
+- Eight frozen expert score maps remain the candidate foundation.
+- V34 baseline, V34 candidate, V35 selective policy and V38 ranker are integrated as four additional candidate-level prediction sources.
+- Critical leakage guard: existing global OOF outputs are used only as references and integrity checks. For every V39 outer fold, V34/V35 and V38 signals are regenerated using only the outer-training partition. V39 is trained on those inner OOF signals and evaluated on untouched outer groups.
+- Outer evaluation: 5-fold StratifiedGroupKFold, seed 812. V34/V35 nested CV uses 5 outer / 3 inner folds within each outer-training partition. V38 base ranker uses 5 grouped folds within each outer-training partition.
+- Final deployment models: V39 CatBoost GPU QuerySoftMax, seeds 812 / 1493 / 2027, 650 iterations, depth 6. GPU fallback is disabled.
+- Input checks: locked archive SHA, V34 artifact manifest, V35 development/V34 provenance, V38 strict-GPU report and artifact manifest, exact chat_id alignment for every score map and prediction file.
+- Runtime output: `/workspace/experiments/v39_unified_stacked_ensemble`; log: `/workspace/experiments/v39_unified_stacked_ensemble.log`.
+- Launcher: `bash run_v39_unified_stacked_ensemble.sh`.
+- Completion check: `bash check_v39_status.sh`.
+- Runtime status: **pending A100X launch**. GitHub implementation commits do not imply that GPU training has started.
 
-V38 trains a candidate-level ranker on the union of the five baseline score maps, V33, Hard Negative v1 and V36. It uses explicit NONE options, CatBoostRanker(QuerySoftMax) with a weighted HGB fallback, five-fold StratifiedGroupKFold and seeds 812 / 1493 / 2027. V34 and V35 OOF predictions are comparison references only, never input features.
-
-Critical label rule: true NONE rows train the NONE option; positive rows train the exact gold span only when it exists in the candidate pool. The 14 positive rows with missing gold candidates are excluded from ranker fitting, not mislabeled as NONE. They remain in OOF evaluation.
-
-Outputs: /workspace/experiments/v38_candidate_meta_ranker_v1 (per-seed OOF predictions, seed-ensemble OOF prediction, paired group-bootstrap comparisons, three full-data models, masked-test answer and artifact manifest). Do not overwrite this directory or the log.
+### Stop / pause rule
+Do not pause or stop A100X while V39 is running. Stop only after `check_v39_status.sh` prints `V39 STATUS: COMPLETE`, verifies report, nested OOF, masked answer and every artifact hash. Use `vastai show instances` before stopping; stop only the intended A100X instance and never destroy it. Do not touch the separate A800 instance.
 
 ### Promotion gate
-- Compare V38 grouped OOF macro-F1 and all four verticals against V34 baseline, V34 candidate and V35 nested selective predictions.
-- Inspect false prices, missed prices and exact-span errors.
-- Require stable improvement and review paired group-bootstrap 95% intervals.
-- Do not open audit truth or spend a Stepik attempt based only on the development point estimate.
-- Only after ranking results, analyze the 14 missing-gold cases to decide whether a narrow candidate-generation improvement is justified.
+- Compare V39 nested outer OOF against V34 baseline, V34 candidate, V35 nested selective, V38 three-seed OOF and V38 seed-812 OOF.
+- Review macro-F1, all four verticals, NONE false-price/missed-price counts and candidate recall.
+- Require stable paired group-bootstrap evidence and explain any vertical regression.
+- Do not submit a development-only masked answer to Stepik.
+- Only a proven improvement may be considered for main; all historical branches and artifacts remain preserved.
