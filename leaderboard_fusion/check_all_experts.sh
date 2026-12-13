@@ -19,8 +19,8 @@ from pathlib import Path
 
 root = Path("/workspace/experiments")
 names = [
-    "qwen3_14b_expert", "qwen3_8b_expert", "qwen25_7b_expert",
-    "avibe_expert", "tlite_expert", "rumodernbert_expert", "bge_m3_expert",
+    "qwen3_14b_expert", "qwen3_4b_expert", "qwen3_8b_expert", "qwen25_7b_expert",
+    "avibe_expert", "tlite_expert", "rumodernbert_expert", "bge_m3_expert", "user_bge_m3_expert",
 ]
 complete = []
 missing = []
