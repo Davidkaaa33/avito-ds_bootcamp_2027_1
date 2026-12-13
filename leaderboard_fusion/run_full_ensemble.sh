@@ -6,7 +6,7 @@ test "$(git branch --show-current)" = "experiment/leaderboard-fusion-v1" || {
   echo "Wrong branch. Expected experiment/leaderboard-fusion-v1"; exit 2;
 }
 
-echo "PHASE 1/4: train and verify all seven external experts"
+echo "PHASE 1/4: train and verify all nine external experts"
 bash leaderboard_fusion/run_all_experts.sh
 bash leaderboard_fusion/check_all_experts.sh
 
