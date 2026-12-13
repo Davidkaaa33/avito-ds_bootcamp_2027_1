@@ -57,7 +57,7 @@
 
 ## Сохранённые Git-ветки
 
-На момент подготовки этого реестра в GitHub сохранено **76 веток помимо `main`**. Ветки сгруппированы по направлению и приведены с коротким SHA текущего tip-коммита. Это указатель на сохранённые снимки кода, а не утверждение, что каждый эксперимент дал улучшение или был запущен до конца.
+На момент подготовки этого реестра в GitHub сохранено **75 веток помимо `main`**. Ветки сгруппированы по направлению и приведены с коротким SHA текущего tip-коммита. Это указатель на сохранённые снимки кода, а не утверждение, что каждый эксперимент дал улучшение или был запущен до конца.
 
 ### Модели и эксперименты V7–V13
 
@@ -144,7 +144,6 @@
 
 - [`archive/pre-hybrid-v6`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/archive%2Fpre-hybrid-v6) · [`1dfe64b`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/commit/1dfe64b7b40c84b5bdd736f080600090a93edaab)
 - [`audit/supervised-price-extraction`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/audit%2Fsupervised-price-extraction) · [`54e2416`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/commit/54e2416bbb2884893771ac2e23eec7fb0d22ec3d)
-- [`docs/experiment-roadmap`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/docs%2Fexperiment-roadmap) · [`fb867d8`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/commit/fb867d854a01a509d8b518cfe79611bbe21dc367)
 - [`docs/readme-score-history`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/docs%2Freadme-score-history) · [`e94f522`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/commit/e94f522fb929ea3052a9de0faa37a22bf8d9609c)
 - [`ml-context-gate`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/ml-context-gate) · [`635a26b`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/commit/635a26b1106f36c6dae4a2782faf173b104e2ba5)
 - [`ml-price-improvement`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/ml-price-improvement) · [`cc71a39`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/commit/cc71a3930a671093c4ded409e52ab466bf294b48)
