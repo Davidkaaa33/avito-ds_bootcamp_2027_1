@@ -50,7 +50,7 @@ If gold is absent, improve candidate generation/coverage. If gold is present but
 - Preserve exact candidate strings and source offsets where applicable.
 
 ### Stage D — train and compare meta-rankers
-Compare the existing V39 CatBoost QuerySoftMax ranker with the new nested LightGBM LambdaRank candidate ranker on identical frozen/external score maps and candidate features. The LightGBM output is a separate alternative and is not fed back into V39 as an independent frozen expert.
+Compare the existing V39 CatBoost QuerySoftMax ranker with the new nested LightGBM LambdaRank candidate ranker on identical frozen/external score maps and candidate features. Use the paired buyer-group bootstrap comparison script to quantify the delta. The LightGBM output is a separate alternative and is not fed back into V39 as an independent frozen expert.
 
 Report:
 - macro-F1 and per-vertical F1;
