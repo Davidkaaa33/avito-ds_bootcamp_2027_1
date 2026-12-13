@@ -1,25 +1,25 @@
-# V39 Nested Unified Stacked Ensemble — authoritative development plan
+# Leaderboard Fusion v1 — authoritative development plan
 
 **Status:** active development direction  
-**Branch:** `experiment/v39-unified-stacked-ensemble`  
+**Branch:** `experiment/leaderboard-fusion-v1`  
 **Submission reference:** the confirmed Hybrid v6 submission remains untouched.  
-**Scope:** strengthen one unified candidate-level stack. Preserve the eight frozen experts and integrate V34, V35 and V38 through leakage-safe nested OOF features. Do not start unrelated model families unless measured error analysis proves that a new expert is necessary.
+**Scope:** strengthen one unified candidate-level stack. Preserve the eight frozen experts and integrate V34, V35 and V38 through leakage-safe nested OOF features. Add the independently trained Qwen3-14B expert score maps and, if complementary on locked validation, AvitoTech/avibe. Do not add further model families until these additions are measured.
 
 This file supersedes the earlier exploratory GPU-stage roadmap in this branch. The goal is not to accumulate model versions; it is to improve one fixed architecture with controlled, reproducible experiments.
 
 ## 1. Fixed architecture
 
-The only primary development track is the unified candidate-level stack:
+The primary development track remains the unified candidate-level stack, with two controlled external expert additions:
 
-1. **Eight frozen candidate-score experts** — five original score sources (`roberta_run`, `roberta_v2`, `qwen_v1`, `qwen7b_v1`, `choice_v1`), V33 synthetic counterfactual, Hard Negative v1 and V36 listwise RoBERTa.
-2. **Candidate union** — exact source spans, source availability, scores, ranks, margins, agreement, lexical/text features and vertical context; explicit NONE option.
+1. **Eight original frozen candidate-score experts** — five original score sources (`roberta_run`, `roberta_v2`, `qwen_v1`, `qwen7b_v1`, `choice_v1`), V33 synthetic counterfactual, Hard Negative v1 and V36 listwise RoBERTa.
+2. **External experts and candidate union** — Qwen3-14B LoRA score maps (trained on train.csv only), optional AvitoTech/avibe score maps, exact source spans, source availability, scores, ranks, margins, agreement, lexical/text features and vertical context; explicit NONE option.
 3. **V34 baseline/candidate stacks** — two complementary candidate decisions.
 4. **V35 selective vertical policy** — chooses between V34 baseline and candidate per vertical.
 5. **V38 CatBoost GPU ranker** — QuerySoftMax over the original eight-expert candidate pool.
-6. **V39 second-level meta-ranker** — CatBoost GPU QuerySoftMax over the original candidate pool plus four fold-generated prediction sources: V34 baseline, V34 candidate, V35 selective and V38 ranker.
+6. **V39 second-level meta-ranker** — CatBoost GPU QuerySoftMax over the candidate pool from the eight original experts plus optional external experts, and four fold-generated prediction sources: V34 baseline, V34 candidate, V35 selective and V38 ranker.
 7. **Final prediction** — exact original price span or `NONE`.
 
-V34 remains the trusted baseline, V35 is the nested vertical-policy reference, and V38 is the current strong first-level GPU ranker. V39 is the only next primary experiment. No independent encoder family is to be started unless the error analysis identifies a candidate-generation gap that the fixed experts cannot address.
+V34 remains the trusted baseline, V35 is the nested vertical-policy reference, and V38 is the current strong first-level GPU ranker. V39 remains the integration framework. Qwen3-14B is the first pre-approved external expert because it has the strongest reported Stepik result (0.94184); AvitoTech/avibe is the second pre-approved addition because a four-family stack using it reports 0.93542. Do not start further model families until these additions have been measured.
 
 ## 2. Work sequence — do not skip or reorder
 
@@ -39,11 +39,11 @@ For each development validation dialogue, form the union of candidates from the 
 
 Do **not** use agreement between a model's own prediction and its own score map as candidate recall. The gold target is the reference.
 
-If gold is absent, improve candidate generation/coverage. If gold is present but ranked incorrectly, improve the meta-ranker. Do not train another large encoder merely to address a ranking error.
+If gold is absent, improve candidate generation/coverage. If gold is present but ranked incorrectly, improve the meta-ranker. Qwen3-14B and AvitoTech/avibe are evaluated as controlled external experts, not as replacements for the candidate-level stack.
 
 ### Stage C — build honest candidate-level OOF features
-- Generate candidate-level features from frozen expert scores.
-- Every row used to train a meta-ranker must have out-of-fold expert predictions relative to its dialogue/group.
+- Generate candidate-level features from frozen expert scores, including external experts whose score maps are produced independently of val labels.
+- Every row used to train a meta-ranker must have out-of-fold expert predictions relative to its dialogue/group. The Qwen/Avibe expert maps used on val are generated by models trained only on train.csv; val labels are never used to fit those experts.
 - For a second-level stack, regenerate V34/V35/V38 predictions inside each outer-training partition. Global OOF predictions are not sufficient: predictions for meta-training rows may otherwise come from models that saw the outer-held-out labels.
 - Keep dialogue groups disjoint across outer and inner folds; verify no group overlap.
 - Include explicit NONE handling and do not silently label positive dialogues as NONE when the gold candidate is missing.
@@ -78,6 +78,23 @@ A candidate can be called an improvement only when:
 - no audit/test labels were used for selection.
 
 A small point estimate gain whose paired interval includes zero is **promising, not confirmed**. Do not spend a Stepik attempt on such a candidate.
+
+
+
+## External leaderboard evidence and controlled expert additions
+
+The public evidence is task-specific Macro-F1, not Recall@K:
+
+| Reference | Stepik Macro-F1 | Transfer decision |
+|---|---:|---|
+| Stolide-anseed, Qwen3-14B + LoRA | 0.94184 | First external expert to reproduce. The author's comparable one-fold pilot was 0.91141; the final Stepik score is not a five-fold estimate. |
+| dream3rQ, AvitoTech/avibe + Qwen3-8B + Qwen2.5-7B + RuModernBERT + LightGBM | 0.93542 | Add AvitoTech/avibe after Qwen3-14B if it provides complementary OOF signal. |
+| semthedev, BGE-M3 + Qwen2.5-7B + T-lite | 0.927 | Second-wave research only; do not train until Qwen/Avibe are evaluated. |
+| scaredofthesix, Qwen3-4B + BGE-M3/ranker blend | 0.92437 | Reference for a smaller-model blend, not an immediate training target. |
+
+Manual test-review patches from other submissions are not portable and are excluded. A 0.947 validation result without a verified Stepik score is not treated as a leaderboard result.
+
+The new expert runner writes exact-span generation diagnostics plus candidate log-likelihood margins against NONE. Its artifact manifest is tied to the exact locked archive SHA-256. V39 accepts repeatable external expert directories through the external-expert argument and verifies score hashes and archive provenance. Model weights and data remain outside GitHub.
 
 ## 3. Known evidence at plan lock
 
