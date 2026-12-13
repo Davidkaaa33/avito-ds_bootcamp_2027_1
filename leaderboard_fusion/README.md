@@ -22,7 +22,7 @@ python -m pip install -r leaderboard_fusion/requirements.txt
 Run the complete experiment in the background (recommended for long Vast sessions):
 
 ```bash
-bash leaderboard_fusion/launch_full_ensemble_background.sh
+bash leaderboard_fusion/launch_full_ensemble_background_v1.sh
 bash leaderboard_fusion/check_full_ensemble.sh
 tail -f /workspace/experiments/leaderboard_full_ensemble.log
 ```
