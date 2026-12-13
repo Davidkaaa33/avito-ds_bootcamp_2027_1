@@ -168,17 +168,32 @@ def render_prompt(tokenizer, row, max_tokens, prompt_profile="unified"):
         {"role": "system", "content": prompt_for_profile(prompt_profile)},
         {"role": "user", "content": dialogue_text(row, prompt_profile)},
     ]
-    try:
-        ids = tokenizer.apply_chat_template(
-            messages, tokenize=True, add_generation_prompt=True, enable_thinking=False
-        )
-    except TypeError:
-        ids = tokenizer.apply_chat_template(
-            messages, tokenize=True, add_generation_prompt=True
-        )
-    if hasattr(ids, "tolist"):
-        ids = ids.tolist()
-    ids = [int(x) for x in ids]
+
+    def encode():
+        try:
+            values = tokenizer.apply_chat_template(
+                messages, tokenize=True, add_generation_prompt=True, enable_thinking=False
+            )
+        except TypeError:
+            values = tokenizer.apply_chat_template(
+                messages, tokenize=True, add_generation_prompt=True
+            )
+        if hasattr(values, "tolist"):
+            values = values.tolist()
+        return [int(x) for x in values]
+
+    ids = encode()
+    if len(ids) > max_tokens and prompt_profile == "qwen3_14b_reference":
+        # Match the published Qwen3-14B recipe: preserve the system prompt and
+        # remove oldest dialogue messages until the prompt fits the context.
+        turns = json.loads(row["payload"])
+        while len(ids) > max_tokens and turns:
+            turns = turns[1:]
+            shortened = dict(row)
+            shortened["payload"] = json.dumps(turns, ensure_ascii=False)
+            messages[1]["content"] = dialogue_text(shortened, prompt_profile)
+            ids = encode()
+
     if len(ids) > max_tokens:
         if max_tokens < 32:
             raise ValueError("Insufficient prompt budget after reserving answer tokens")
