@@ -1,4 +1,4 @@
-name: V39 Python syntax check # final provenance-pin revision
+name: V39 Python syntax check # final provenance-pin and V38-code-hash revision
 
 on:
   push:
