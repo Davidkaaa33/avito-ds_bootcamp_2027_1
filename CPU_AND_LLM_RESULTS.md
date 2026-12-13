@@ -14,4 +14,4 @@ The joint model uses group softmax including NONE; the meta ranker uses three-fo
 
 Services manual review covered the top 150 validation chats by candidate ranking, giving 42 exact matches, 63 non-NONE predictions, 47 gold non-NONE, F1 0.763636. Manual LLM review is not an automated inference benchmark. The revised test review policy is unvalidated. Test labels are unavailable.
 
-Kimi/Qwen inference and GPU fine-tuning have not been executed. The revised prompt in llm_ensemble.py is informed by validation errors, but has not been benchmarked with external model weights. CPU code and submissions were delivered privately as separate artifacts; main was not changed.
+The OpenAI-compatible prompt runner in `llm_ensemble.py` has not been benchmarked with external endpoints. GPU fine-tuning was not performed. Separately, inference-only evaluation with the already released Qwen3-4B fold0 LoRA adapter produced a confirmed Stepik Macro-F1 of 0.91423; see [QWEN3_4B_FALLBACK_RESULTS.md](QWEN3_4B_FALLBACK_RESULTS.md). This used pretrained public weights and is not a result of GPU fine-tuning.
