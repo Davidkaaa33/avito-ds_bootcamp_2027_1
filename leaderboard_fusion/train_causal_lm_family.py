@@ -490,6 +490,7 @@ def train_adapter(model, tokenizer, rows, args, archive_sha, generator):
         "trainer_sha256": sha(Path(__file__).resolve()),
         "candidate_generator_sha256": sha(ROOT / "span_coverage.py"),
         "fold": args.fold,
+        "folds": args.folds,
         "seed": args.seed,
         "epochs": args.epochs,
         "scheduler_epochs": args.scheduler_epochs,
