@@ -14,5 +14,9 @@ bash leaderboard_fusion/run_causal_family_5fold.sh qwen25_7b Qwen/Qwen2.5-7B-Ins
 bash leaderboard_fusion/run_causal_family_5fold.sh avibe AvitoTech/avibe
 bash leaderboard_fusion/run_causal_family_5fold.sh tlite t-tech/T-lite-it-1.0
 
-echo "All causal-LM family experts are ready."
-echo "Next: train RuModernBERT/BGE-M3 encoder experts, then run V39 fusion."
+# Encoder families: exact start/end span extraction plus a price-presence head.
+bash leaderboard_fusion/run_encoder_family_5fold.sh rumodernbert deepvk/RuModernBERT-base 4 8 4 0.00003 1024
+bash leaderboard_fusion/run_encoder_family_5fold.sh bge_m3 BAAI/bge-m3 2 8 2 0.00002 768 --freeze-word-embeddings
+
+echo "All causal-LM and encoder family experts are ready."
+echo "Next: run V39 fusion with the complete expert pool."
