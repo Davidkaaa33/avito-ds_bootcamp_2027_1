@@ -3,16 +3,7 @@ set -euo pipefail
 
 OUT="/workspace/experiments/qwen3_14b_expert"
 LOG="/workspace/experiments/qwen3_14b_expert.log"
-PID_FILE="/workspace/qwen3_14b_expert.pid"
-
-if [[ -s "$PID_FILE" ]]; then
-  PID="$(cat "$PID_FILE")"
-  if kill -0 "$PID" 2>/dev/null; then
-    echo "QWEN3-14B STATUS: RUNNING (PID $PID)"
-    tail -n 30 "$LOG" 2>/dev/null || true
-    exit 0
-  fi
-fi
+# The Qwen launcher runs in the foreground; inspect the log while it is active.
 
 if [[ ! -s "$OUT/artifact_manifest.json" ]]; then
   echo "QWEN3-14B STATUS: INCOMPLETE"
