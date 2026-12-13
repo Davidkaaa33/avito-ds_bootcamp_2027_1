@@ -62,9 +62,13 @@ for FOLD in 0 1 2 3 4; do
     echo "[$NAME] fold $FOLD already complete; preserving it."
     continue
   fi
-  if find "$OUT" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null | grep -q .; then
-    echo "[$NAME] incomplete fold output exists: $OUT"
-    echo "This encoder trainer does not auto-resume a partial epoch; inspect before restarting."
+  RESUME_ARGS=()
+  if [[ -s "$OUT/trainer_state.pt" ]]; then
+    RESUME_ARGS+=(--resume)
+    echo "[$NAME] resuming fold $FOLD from its last epoch checkpoint."
+  elif find "$OUT" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null | grep -q .; then
+    echo "[$NAME] incomplete fold output exists without a resumable state: $OUT"
+    echo "Inspect this fold before deleting or restarting it."
     exit 3
   fi
   mkdir -p "$OUT"
@@ -84,6 +88,7 @@ for FOLD in 0 1 2 3 4; do
     --learning-rate "$LR" \
     --max-length "$MAXLEN" \
     --max-span-tokens 24 \
+    "${RESUME_ARGS[@]}" \
     "${EXTRA_ARGS[@]}" \
     2>&1 | tee "$LOG"
 done
