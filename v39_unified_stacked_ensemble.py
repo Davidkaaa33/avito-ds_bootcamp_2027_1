@@ -856,7 +856,7 @@ def main():
         },
         "leakage_controls": [
             "Locked development archive verified before loading.",
-            "All eight frozen expert score maps aligned by exact chat_id sets and verified against manifests/provenance.",
+            "All frozen base and optional external expert score maps aligned by exact chat_id sets and verified against manifests/provenance.",
             "V34/V35/V38 existing OOF outputs are integrity-checked references, not reused as outer-fold meta-features.",
             "V34 baseline/candidate and V35 selector are regenerated inside each V39 outer-training partition using nested grouped CV.",
             "V38 CatBoost base ranker is regenerated inside each V39 outer-training partition using grouped OOF.",
