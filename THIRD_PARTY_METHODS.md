@@ -16,7 +16,20 @@ All values below are **reported Stepik Exact-Match Macro-F1**, not Recall@K. The
 
 A separately mentioned 0.947 validation result is not ranked as a Stepik score because a corresponding verified Stepik result was not found.
 
-## 2. Components selected for our experiment
+## 2.1. Ready-weight, no-fine-tuning baseline
+
+The only task-specific trained weights found as directly downloadable artifacts during this audit are the two Qwen3-4B adapters published by SCAREDOFTHESIX:
+
+- [fold0 adapter](https://huggingface.co/SCAREDOFTHESIX/qwen3-4b-avito-price-fold0)
+- [fold1 adapter](https://huggingface.co/SCAREDOFTHESIX/qwen3-4b-avito-price-fold1)
+
+The upstream README states that fold0 was trained on train plus validation half 0 and fold1 on train plus validation half 1. Its inference code scores each validation row with the opposite-half adapter and averages the two adapters on test. Our inference-only runner calls that upstream scorer with `--skip-train`, then applies the upstream candidate pooling and per-vertical validation-threshold calibration. It does not fine-tune weights or fit encoder/classical/meta models.
+
+The author's 0.92437 Stepik result is the full blend (stack 0.1, USER-bge rankers 0.2, Qwen3-4B 0.7), not the Qwen-only inference output. We do not claim the same score for the ready-adapter-only submission.
+
+The 0.94184 Qwen3-14B repository explicitly says its final adapter weights are not included. The 0.93542 four-family repository exposes source and reports but no ready-to-load task-trained checkpoints or release assets. The other audited repositories likewise did not expose a complete downloadable set of task-trained model artifacts. Base model weights (for example Qwen3, BGE-M3 or USER-bge-m3) are not substitutes for task-fine-tuned adapters.
+
+## 3. Components selected for our experiment
 
 ### Generative answer-only experts
 - [Qwen3-14B](https://huggingface.co/Qwen/Qwen3-14B) — the highest reported single-model result. We train a BF16 LoRA adapter on train.csv only and export exact-generation diagnostics plus candidate log-likelihood margins against NONE.
@@ -35,7 +48,7 @@ Each generative expert scores exact candidate strings using mean token log-likel
 
 For each exact candidate occurrence, the encoder expert combines start/end span margin against CLS/null with the price-presence logit. Candidate text is never normalized before output.
 
-## 3. Ensemble design
+## 4. Ensemble design
 
 1. Preserve the existing eight frozen expert score maps and the V34/V35/V38 stack.
 2. Add the nine independent external expert maps above.
@@ -47,13 +60,13 @@ For each exact candidate occurrence, the encoder expert combines start/end span 
 
 The four-family 0.93542 recipe is reproduced as a model-family combination, while Qwen3-14B, Qwen3-4B, BGE-M3, USER-bge-m3 and T-lite test for further complementary signal.
 
-## 4. Code reuse and model licenses
+## 5. Code reuse and model licenses
 
 The public solution repositories above did not expose a GitHub-detected repository license during this audit. Their source code is therefore **not copied into this branch**. The trainers, score-map exporters, fold merger and meta-ranker integration here are independent implementations of the published model families and general methods.
 
 Model weights are downloaded from the model publishers' Hugging Face repositories and remain subject to each model card's terms. The selected model cards list permissive Apache-2.0 or MIT licensing; verify the current model card before any redistribution of weights or adapters. Model weights, data archives, score dumps and prediction files are never committed to this GitHub repository.
 
-## 5. Experimental rules
+## 6. Experimental rules
 
 - All promotion metrics are exact-text Macro-F1 across Goods, Transport, Realty and Services. Recall@K is only a candidate-generation diagnostic.
 - The Qwen3-14B validation/test score maps are produced by an adapter trained only on train.csv.
