@@ -15,7 +15,7 @@ test ! -e "$OUT" || { echo "Refusing to overwrite LightGBM output: $OUT"; exit 2
 test ! -e "$LOG" || { echo "Refusing to overwrite LightGBM log: $LOG"; exit 2; }
 
 EXPERT_ARGS=()
-for NAME in qwen3_14b_expert qwen3_8b_expert qwen25_7b_expert avibe_expert tlite_expert rumodernbert_expert bge_m3_expert; do
+for NAME in qwen3_14b_expert qwen3_4b_expert qwen3_8b_expert qwen25_7b_expert avibe_expert tlite_expert rumodernbert_expert bge_m3_expert user_bge_m3_expert; do
   DIR="/workspace/experiments/$NAME"
   if [[ -s "$DIR/artifact_manifest.json" ]]; then
     EXPERT_ARGS+=(--external-expert "$DIR")
