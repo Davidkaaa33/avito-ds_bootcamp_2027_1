@@ -57,9 +57,8 @@ def ensure_data(args, work: Path) -> Path:
                     f"Expected exactly one {split}.csv in {archive}, found {len(matches)}: {matches[:5]}"
                 )
             target = data / f"{split}.csv"
-            if not target.is_file() or target.stat().st_size != zf.getinfo(matches[0]).file_size:
-                with zf.open(matches[0]) as src, target.open("wb") as dst:
-                    shutil.copyfileobj(src, dst)
+            with zf.open(matches[0]) as src, target.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
     return data
 
 
@@ -197,7 +196,8 @@ def main() -> None:
         "threshold_calibration": "per-vertical thresholds selected on labelled val.csv",
         "validation": "OOF: each val row scored by the adapter trained on the opposite val half",
         "test_ensemble": "mean of the two fold adapter candidate probabilities",
-        "trained_any_weights": False,
+        "fine_tuned_in_this_run": False,
+        "pretrained_adapter_weights_used": True,
         "answer": str(answer),
         "report": str(report),
     }
