@@ -7,10 +7,12 @@ start/end head and a price-presence head produce a score margin against NONE.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import random
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +29,7 @@ from transformers import AutoModel, AutoTokenizer, get_cosine_schedule_with_warm
 
 from solve import load_data, metrics, write_answer
 from span_coverage import SpanCandidates
-from validation_guard import group, sha
+from validation_guard import sha
 
 
 class SpanPriceModel(nn.Module):
@@ -68,9 +70,18 @@ def deduplicate_train(rows):
     return [row for key, row in by_id.items() if key not in conflicts]
 
 
+def family_group(row):
+    turns = json.loads(row["payload"])
+    buyer_text = " ".join(str(t.get("text") or "") for t in turns if not bool(t["side"]))
+    normalized = " ".join(unicodedata.normalize("NFKC", buyer_text).casefold().split())
+    if len(normalized) < 40:
+        return f'cid_{row["chat_id"]}'
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
 def select_fold(rows, fold, n_splits, seed):
     strata = [f'{r["vertical"]}/{str(r["target"]) != "NONE"}' for r in rows]
-    groups = [group(r) for r in rows]
+    groups = [family_group(r) for r in rows]
     splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
     for index, (train_idx, valid_idx) in enumerate(
         splitter.split(np.zeros(len(rows)), strata, groups)
