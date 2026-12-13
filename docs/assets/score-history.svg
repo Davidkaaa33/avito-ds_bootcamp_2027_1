@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="860" height="270" viewBox="0 0 860 270" role="img" aria-labelledby="title desc">
-  <title id="title">Stepik Macro-F1 submission history</title>
-  <desc id="desc">Four successful submissions: 0.90214 on December 9 at 16:04, 0.89313 on December 9 at 19:12, 0.81588 around December 11, and 0.91423 around December 13.</desc>
+  <title id="title">История Macro-F1 отправок Stepik</title>
+  <desc id="desc">Четыре успешные отправки: 0.90214 9 декабря в 16:04, 0.89313 9 декабря в 19:12, 0.81588 примерно 11 декабря и 0.91423 примерно 13 декабря 2026 года.</desc>
   <rect width="860" height="270" fill="#ffffff"/>
   <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" fill="#52615a">
     <g stroke="#e8eeea" stroke-width="1">
@@ -29,11 +29,11 @@
       <text x="770" y="52">0.91423</text>
     </g>
     <g font-size="12" text-anchor="middle" fill="#65736c">
-      <text x="140" y="225">09 Dec · 16:04</text>
-      <text x="350" y="225">09 Dec · 19:12</text>
-      <text x="560" y="225">≈ 11 Dec</text>
-      <text x="770" y="225">≈ 13 Dec</text>
+      <text x="140" y="225">09.12 · 16:04</text>
+      <text x="350" y="225">09.12 · 19:12</text>
+      <text x="560" y="225">≈ 11.12</text>
+      <text x="770" y="225">≈ 13.12</text>
     </g>
-    <text x="824" y="254" font-size="11" text-anchor="end" fill="#8a9690">Macro-F1 · successful submissions only</text>
+    <text x="824" y="254" font-size="11" text-anchor="end" fill="#8a9690">Macro-F1 · успешные отправки</text>
   </g>
 </svg>
