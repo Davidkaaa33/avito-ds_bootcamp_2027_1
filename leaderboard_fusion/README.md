@@ -36,13 +36,15 @@ bash leaderboard_fusion/run_all_experts.sh
 ```
 
 The expert runner executes:
-1. Qwen3-14B BF16 LoRA (two epochs, 16,384-token context, reference prompt, train.csv only).\n2. Qwen3-4B-Instruct-2507 five-fold QLoRA with candidate-focused dialogue packing (train.csv-only folds).
+1. Qwen3-14B BF16 LoRA (two epochs, 16,384-token context, reference prompt, train.csv only).
+2. Qwen3-4B-Instruct-2507 five-fold QLoRA with candidate-focused dialogue packing (train.csv-only folds).
 3. Qwen3-8B five-fold QLoRA.
 4. Qwen2.5-7B-Instruct five-fold QLoRA.
 5. AvitoTech/avibe five-fold QLoRA.
 6. T-lite-it-1.0 five-fold QLoRA.
 7. RuModernBERT five-fold span QA.
-8. BGE-M3 five-fold span QA.\n9. USER-bge-m3 five-fold span QA (4,096-token context).
+8. BGE-M3 five-fold span QA.
+9. USER-bge-m3 five-fold span QA (4,096-token context).
 
 Each family is trained sequentially. Completed folds and merged expert directories are preserved. QLoRA folds checkpoint every 100 optimizer steps; encoder folds checkpoint after each epoch. Rerunning the launchers resumes or skips completed work.
 
@@ -93,7 +95,8 @@ The encoder fold runner accepts the model, epoch count, batch size, accumulation
 
 ```bash
 bash leaderboard_fusion/run_encoder_family_5fold.sh rumodernbert deepvk/RuModernBERT-base 4 8 4 0.00003 1024
-bash leaderboard_fusion/run_encoder_family_5fold.sh bge_m3 BAAI/bge-m3 2 8 2 0.00002 768 --freeze-word-embeddings\nbash leaderboard_fusion/run_encoder_family_5fold.sh user_bge_m3 deepvk/USER-bge-m3 2 4 4 0.00002 4096 --freeze-word-embeddings
+bash leaderboard_fusion/run_encoder_family_5fold.sh bge_m3 BAAI/bge-m3 2 8 2 0.00002 768 --freeze-word-embeddings
+bash leaderboard_fusion/run_encoder_family_5fold.sh user_bge_m3 deepvk/USER-bge-m3 2 4 4 0.00002 4096 --freeze-word-embeddings
 ```
 
 Do not rerun an already merged expert with changed hyperparameters under the same directory name. Use a new experiment name/output path so the previous result remains intact.
