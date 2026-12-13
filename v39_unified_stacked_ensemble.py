@@ -703,12 +703,27 @@ def main():
     v34_base_test = v38.read_prediction_csv(v34_dir / "baseline_masked.csv", test_rows)
     v34_candidate_test = v38.read_prediction_csv(v34_dir / "answer_masked.csv", test_rows)
     v35_test = v38.read_prediction_csv(v35_dir / "answer_masked.csv", test_rows)
-    v38_test = v38.read_prediction_csv(v38_dir / "answer_masked.csv", test_rows)
+
+    # Match the single-seed V38 OOF source used to train V39 meta-features.
+    # Do not mix the V38 three-seed test ensemble with a seed-812 OOF feature.
+    base_test_features = v38.build_features(test_rows, test_scores, text_model)
+    base_test_data = v38.add_none_candidates(base_test_features, test_rows, len(source_names))
+    v38_seed812_model_path = v38_dir / "models" / "ranker_seed_812.cbm"
+    v38_seed812_model = v38.CatBoostRanker()
+    v38_seed812_model.load_model(str(v38_seed812_model_path))
+    v38_seed812_margins = v38.score_margins(
+        v38_seed812_model, "catboost_gpu", base_test_data,
+        len(test_rows), np.arange(len(test_rows), dtype=np.int64),
+    )
+    v38_test = v38.predict_from_margins(
+        base_test_data, len(test_rows), v38_seed812_margins
+    )
     test_source_prediction_hashes = {
         "v34_baseline_masked": sha(v34_dir / "baseline_masked.csv"),
         "v34_candidate_masked": sha(v34_dir / "answer_masked.csv"),
         "v35_selective_masked": sha(v35_dir / "answer_masked.csv"),
-        "v38_ranker_masked": sha(v38_dir / "answer_masked.csv"),
+        "v38_seed_812_model": sha(v38_seed812_model_path),
+        "v38_three_seed_masked_answer_reference": sha(v38_dir / "answer_masked.csv"),
     }
 
     meta_test_sources = list(test_scores)
