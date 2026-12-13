@@ -383,6 +383,9 @@ def main():
             raise FileNotFoundError(v35_dir / name)
 
     v38_manifest = verify_manifest_dir(v38_dir, "V38")
+    expected_v38_manifest_sha = "8bc0ca86054f497beb284b829d828494d364cd96f38bf9a96fabb7373b67617a"
+    if sha(v38_dir / "artifact_manifest.json") != expected_v38_manifest_sha:
+        raise ValueError("V38 artifact manifest differs from the frozen completed GPU run")
     v38_report = read_json(v38_dir / "report.json")
     if v38_report.get("development_archive_sha256") != archive_sha:
         raise ValueError("V38 development archive provenance mismatch")
