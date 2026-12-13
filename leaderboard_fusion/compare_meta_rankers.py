@@ -106,6 +106,12 @@ def main():
 
     report = {
         "archive_sha256": archive_sha,
+        "input_artifacts": {
+            "v39_report_sha256": sha(v39_dir / "report.json"),
+            "v39_oof_sha256": sha(v39_dir / "oof_ranker_nested.csv"),
+            "lightgbm_report_sha256": sha(lgbm_dir / "report.json"),
+            "lightgbm_oof_sha256": sha(lgbm_dir / "val_oof_answer.csv"),
+        },
         "rows": len(val_rows),
         "group_definition": "NFKC-normalized buyer-side dialogue text; short texts fall back to chat_id",
         "protocol_note": "LightGBM outer folds use buyer-text groups; V39's nested OOF predictions retain the established validation_guard full-dialogue group protocol. The paired bootstrap clusters by buyer-text groups, a stricter resampling unit.",
