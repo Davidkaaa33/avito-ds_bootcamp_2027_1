@@ -6,45 +6,69 @@ source /venv/main/bin/activate
 export HF_HOME=/workspace/hf_cache
 export HF_HUB_DISABLE_XET=1
 export TOKENIZERS_PARALLELISM=false
-mkdir -p "$HF_HOME"
+mkdir -p "$HF_HOME" /workspace/experiments
 
 BRANCH="experiment/leaderboard-fusion-v1"
 ARCHIVE="/workspace/validation_lock/development.zip"
 OUT="/workspace/experiments/qwen3_14b_expert"
 LOG="/workspace/experiments/qwen3_14b_expert.log"
-PID_FILE="/workspace/qwen3_14b_expert.pid"
 
 test "$(git branch --show-current)" = "$BRANCH" || { echo "Wrong branch. Expected $BRANCH"; exit 2; }
 test -s "$ARCHIVE" || { echo "Missing locked archive: $ARCHIVE"; exit 2; }
-test ! -e "$OUT" || { echo "Refusing to overwrite expert output: $OUT"; exit 2; }
-test ! -e "$LOG" || { echo "Refusing to overwrite log: $LOG"; exit 2; }
-test ! -e "$PID_FILE" || { echo "PID file already exists: $PID_FILE"; exit 2; }
+
+if [[ -s "$OUT/artifact_manifest.json" ]]; then
+  echo "Qwen3-14B expert already complete; preserving it."
+  bash leaderboard_fusion/check_qwen3_14b_expert.sh
+  exit 0
+fi
+
+mkdir -p "$OUT"
+RESUME_ARGS=()
+if [[ -s "$OUT/trainer_state.pt" ]]; then
+  RESUME_ARGS+=(--resume)
+  echo "Resuming Qwen3-14B from its last checkpoint."
+elif find "$OUT" -mindepth 1 -maxdepth 1 -print -quit | grep -q .; then
+  echo "Output exists without a resumable checkpoint: $OUT"
+  echo "Inspect this directory before deleting or restarting it."
+  exit 3
+fi
 
 python - <<'PY'
-import torch
+import shutil, torch
 assert torch.cuda.is_available(), "CUDA unavailable"
 assert torch.cuda.is_bf16_supported(), "GPU must support BF16"
 props = torch.cuda.get_device_properties(0)
 print("GPU:", torch.cuda.get_device_name(0))
 print("VRAM GiB:", round(props.total_memory / 1024**3, 2))
-assert props.total_memory >= 70 * 1024**3, "Need at least 70 GiB VRAM for this 14B BF16 recipe"
+assert props.total_memory >= 70 * 1024**3, "Need at least 70 GiB VRAM for Qwen3-14B BF16"
+free = shutil.disk_usage("/workspace").free
+print("Free workspace GiB:", round(free / 1024**3, 2))
+assert free >= 45 * 1024**3, "Need at least 45 GiB free workspace for model/cache/artifacts"
 PY
 
-python -m py_compile leaderboard_fusion/train_qwen_expert.py
-mkdir -p /workspace/experiments
+python -m py_compile leaderboard_fusion/train_causal_lm_family.py leaderboard_fusion/merge_family_folds.py
+python -u leaderboard_fusion/train_causal_lm_family.py \
+  --archive "$ARCHIVE" \
+  --model Qwen/Qwen3-14B \
+  --revision 40c069824f4251a91eefaf281ebe4c544efd3e18 \
+  --output "$OUT" \
+  --fold -1 \
+  --folds 5 \
+  --seed 42 \
+  --epochs 2 \
+  --quantization bf16 \
+  --train-max-seq-length 2048 \
+  --inference-max-context 16384 \
+  --max-new-tokens 32 \
+  --effective-batch-size 32 \
+  --micro-batch-size 1 \
+  --score-batch-size 2 \
+  --learning-rate 0.0001 \
+  --lora-rank 32 \
+  --lora-alpha 64 \
+  --checkpoint-steps 100 \
+  "\${RESUME_ARGS[@]}" \
+  2>&1 | tee "$LOG"
 
-nohup python -u leaderboard_fusion/train_qwen_expert.py --archive "$ARCHIVE" --model Qwen/Qwen3-14B --revision 40c069824f4251a91eefaf281ebe4c544efd3e18 --output "$OUT" --epochs 2 --scheduler-epochs 3 --train-max-seq-length 2048 --inference-max-context 16384 --max-new-tokens 32 --effective-batch-size 32 --micro-batch-size 1 --score-batch-size 2 --learning-rate 0.0001 --lora-rank 32 --lora-alpha 64 --seed 42 > "$LOG" 2>&1 < /dev/null &
-
-PID=$!
-echo "$PID" > "$PID_FILE"
-sleep 5
-if ! kill -0 "$PID" 2>/dev/null; then
-  echo "Qwen expert exited during startup:"
-  tail -n 100 "$LOG" || true
-  exit 1
-fi
-
-echo "QWEN3-14B EXPERT STARTED"
-echo "PID=$PID"
-echo "LOG=$LOG"
+echo "QWEN3-14B EXPERT COMPLETE"
 echo "STATUS: bash leaderboard_fusion/check_qwen3_14b_expert.sh"
