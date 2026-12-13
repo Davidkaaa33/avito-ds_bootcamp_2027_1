@@ -175,3 +175,10 @@ Copy this block for each subsequent run:
 - Planned output: `/workspace/experiments/v39_unified_stacked_ensemble`; planned log: `/workspace/experiments/v39_unified_stacked_ensemble.log`.
 - Runtime status: **pending A100X launch**. GitHub commits only; no remote GPU process was started by these changes.
 - Stop rule: keep A100X running until `bash check_v39_status.sh` prints `V39 STATUS: COMPLETE` and verifies all output hashes. Then stop only the intended A100X instance; never destroy it and do not touch the separate A800.
+
+
+### 2026-12-13 — V39 source parity and provenance refinement
+- V39 final meta-training uses the V38 seed-812 OOF predictions; masked-test inference now loads the saved V38 seed-812 CatBoost model to produce the matching test-side source. The V38 three-seed masked answer remains a comparison artifact, not a mismatched meta-feature.
+- The V39 report records SHA-256 for V34 baseline/candidate OOF, V35 nested baseline/candidate/selective OOF, and V38 ensemble/seed-812 OOF references.
+- Added a GitHub Actions syntax check for the V38/V39 Python modules and both shell scripts; latest run passed.
+- Additional code commits: `701c4f041e9ea4f66090289d376dd14b6ecba8d0` (seed-matched V38 inference), `2b2bbfb2d5eacd2c3168d95aaabf9360c636b964` (reference prediction hashes), `a76ef3105041efb32143671c7d336f468542193e` (protocol clarification), `d51fd73be057a299d35a19ec541225c7c6125c4a` (plan update).
