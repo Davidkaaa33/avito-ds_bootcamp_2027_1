@@ -212,13 +212,16 @@ def prepare_records(rows, tokenizer, generator, args, with_targets):
             positions = target_positions(
                 encoded, record["target"], args.max_span_tokens
             )
-            if not positions:
-                lost += int(record["target"] != "NONE")
-                if record["target"] != "NONE":
-                    continue
+            has_price = int(record["target"] != "NONE")
+            has_span = bool(positions)
+            if not has_span and has_price:
+                lost += 1
+            if not has_span and not has_price:
                 positions = [(0, 0)]
+                has_span = True
             record["target_positions"] = positions
-            record["has_price"] = int(record["target"] != "NONE")
+            record["has_price"] = has_price
+            record["has_span"] = has_span
         records.append(record)
     return records, lost
 
@@ -246,22 +249,27 @@ def weighted_loss_sum(start_logits, end_logits, cls_logits, records, weights):
     per_row = []
     for i, record in enumerate(records):
         positions = record.get("target_positions", [(0, 0)])
-        starts = torch.tensor(
-            sorted({int(x[0]) for x in positions}),
-            dtype=torch.long,
-            device=cls_logits.device,
-        )
-        ends = torch.tensor(
-            sorted({int(x[1]) for x in positions}),
-            dtype=torch.long,
-            device=cls_logits.device,
-        )
-        qa_start = -torch.logsumexp(start_logp[i, starts], dim=0)
-        qa_end = -torch.logsumexp(end_logp[i, ends], dim=0)
+        if record.get("has_span", True) and positions:
+            starts = torch.tensor(
+                sorted({int(x[0]) for x in positions}),
+                dtype=torch.long,
+                device=cls_logits.device,
+            )
+            ends = torch.tensor(
+                sorted({int(x[1]) for x in positions}),
+                dtype=torch.long,
+                device=cls_logits.device,
+            )
+            qa_start = -torch.logsumexp(start_logp[i, starts], dim=0)
+            qa_end = -torch.logsumexp(end_logp[i, ends], dim=0)
+            qa_loss = 0.5 * (qa_start + qa_end)
+        else:
+            # Keep positive examples whose target was truncated for the presence head.
+            qa_loss = torch.zeros((), dtype=cls_logits.dtype, device=cls_logits.device)
         cls_loss = F.binary_cross_entropy_with_logits(
             cls_logits[i].float(), has_price[i], reduction="none"
         )
-        per_row.append(0.5 * (qa_start + qa_end) + cls_loss)
+        per_row.append(qa_loss + cls_loss)
     losses = torch.stack(per_row)
     return torch.sum(losses * weights), torch.sum(weights)
 
