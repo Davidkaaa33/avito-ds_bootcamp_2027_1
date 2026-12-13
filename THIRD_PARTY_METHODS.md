@@ -12,7 +12,7 @@ All values below are **reported Stepik Exact-Match Macro-F1**, not Recall@K. The
 | [dream3rQ/avito-buyer-max-price-extraction](https://github.com/dream3rQ/avito-buyer-max-price-extraction) | **0.93542** | 5-fold AvitoTech/avibe + Qwen3-8B + Qwen2.5-7B + RuModernBERT; nested LightGBM meta-ensemble | Nested OOF Macro-F1 0.9041, held-out val Macro-F1 0.9087. This is the strongest documented multi-family recipe and the main ensemble blueprint. |
 | [MedvAx-AI/avito-buyer-price-extraction](https://github.com/MedvAx-AI/avito-buyer-price-extraction) | **0.93208** | Classical/ML ensemble and manual review corrections | Test-specific manual edits are not portable to our hidden test; excluded from automatic model fusion. |
 | [semthedev/avito-price-extraction](https://github.com/semthedev/avito-price-extraction) | **0.927** | BGE-M3 + Qwen2.5-7B + T-lite; candidate scoring and stacking | Used as a complementary-family reference. |
-| [scaredofthesix/avito-buyer-price](https://github.com/scaredofthesix/avito-buyer-price) | **0.92437** | Qwen3-4B + BGE-M3 / ranker blend | Useful smaller-model blend reference. |
+| [scaredofthesix/avito-buyer-price](https://github.com/scaredofthesix/avito-buyer-price) | **0.92437** | Qwen3-4B + BGE-M3 / ranker blend | Useful smaller-model blend reference; we reproduce its candidate-focused context idea with train-only grouped folds rather than importing its half-validation adapters. |
 
 A separately mentioned 0.947 validation result is not ranked as a Stepik score because a corresponding verified Stepik result was not found.
 
@@ -20,7 +20,7 @@ A separately mentioned 0.947 validation result is not ranked as a Stepik score b
 
 ### Generative answer-only experts
 - [Qwen3-14B](https://huggingface.co/Qwen/Qwen3-14B) — the highest reported single-model result. We train a BF16 LoRA adapter on train.csv only and export exact-generation diagnostics plus candidate log-likelihood margins against NONE.
-- [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) — five-fold QLoRA expert.
+- [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) — five-fold QLoRA expert with candidate-focused message windows and token-budget-aware dialogue packing. The public solution reports a 0.92437 blend; our V39-compatible variant trains only on train.csv group folds.\n- [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) — five-fold QLoRA expert.
 - [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) — five-fold QLoRA expert.
 - [AvitoTech/avibe](https://huggingface.co/AvitoTech/avibe) — Avito-domain Qwen-family model; five-fold QLoRA expert.
 - [t-tech/T-lite-it-1.0](https://huggingface.co/t-tech/T-lite-it-1.0) — complementary Russian instruction model; five-fold QLoRA expert.
@@ -29,21 +29,21 @@ Each generative expert scores exact candidate strings using mean token log-likel
 
 ### Extractive span experts
 - [deepvk/RuModernBERT-base](https://huggingface.co/deepvk/RuModernBERT-base) — five-fold start/end span QA plus price-presence head.
-- [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) — five-fold multilingual span QA plus price-presence head.
+- [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) — five-fold multilingual span QA plus price-presence head.\n- [deepvk/USER-bge-m3](https://huggingface.co/deepvk/USER-bge-m3) — five-fold Russian-focused span QA plus price-presence head; the model card documents XLM-RoBERTa, 1,024-dimensional embeddings and an 8,192-token positional limit.
 
 For each exact candidate occurrence, the encoder expert combines start/end span margin against CLS/null with the price-presence logit. Candidate text is never normalized before output.
 
 ## 3. Ensemble design
 
 1. Preserve the existing eight frozen expert score maps and the V34/V35/V38 stack.
-2. Add the seven independent external expert maps above.
+2. Add the nine independent external expert maps above.
 3. Build one union of exact candidate strings, including candidates from either dialogue side; the contextual ranker must decide whether the buyer accepted a seller-originated price.
 4. Add exactly one explicit NONE option per dialogue.
 5. Train the existing nested V39 CatBoost QuerySoftMax meta-ranker over the enlarged candidate pool.
 6. Independently train a nested LightGBM LambdaRank candidate ranker on the same score maps and text features.
 7. Compare V39 and LightGBM using nested grouped Macro-F1, candidate recall, per-vertical F1, NONE errors and paired group uncertainty. Do not select based on the published leaderboard scores.
 
-The four-family 0.93542 recipe is reproduced as a model-family combination, while Qwen3-14B and the BGE-M3/T-lite additions test whether further complementary signal exists.
+The four-family 0.93542 recipe is reproduced as a model-family combination, while Qwen3-14B, Qwen3-4B, BGE-M3, USER-bge-m3 and T-lite test for further complementary signal.
 
 ## 4. Code reuse and model licenses
 
