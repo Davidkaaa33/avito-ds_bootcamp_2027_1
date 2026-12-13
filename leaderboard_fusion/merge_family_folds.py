@@ -138,6 +138,7 @@ def main():
         raise ValueError(f"Fold model IDs differ: {sorted(model_names)}")
     if len(recipe_signatures) != 1:
         raise ValueError("Fold recipes differ (model revision, seed, quantization or method mismatch)")
+    fold_recipe = json.loads(next(iter(recipe_signatures)))
 
     # Keep fold order deterministic even when input paths were supplied in another order.
     order = np.argsort(folds)
@@ -160,6 +161,7 @@ def main():
     report = {
         "model": next(iter(model_names)),
         "archive_sha256": archive_sha,
+        "fold_recipe": fold_recipe,
         "folds": sorted(folds),
         "merge": "per-candidate arithmetic mean over folds that emitted that exact candidate",
         "validation": {
@@ -189,7 +191,8 @@ def main():
             "archive": archive_sha,
             "model": next(iter(model_names)),
             "folds": sorted(folds),
-            "method": "five-fold QLoRA expert score-map ensemble",
+            "fold_recipe": fold_recipe,
+            "method": "five-fold expert score-map ensemble",
         },
         "files": files,
         "fold_manifests": manifests,
