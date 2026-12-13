@@ -3,23 +3,23 @@
 **Status:** active development direction  
 **Branch:** `experiment/leaderboard-fusion-v1`  
 **Submission reference:** the confirmed Hybrid v6 submission remains untouched.  
-**Scope:** strengthen one unified candidate-level stack. Preserve the eight frozen experts and integrate V34, V35 and V38 through leakage-safe nested OOF features. Add seven independent external expert families: Qwen3-14B, Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe, T-lite, RuModernBERT and BGE-M3. Compare V39 CatBoost with a separate nested LightGBM ranker.
+**Scope:** strengthen one unified candidate-level stack. Preserve the eight frozen experts and integrate V34, V35 and V38 through leakage-safe nested OOF features. Add nine independent external expert families: Qwen3-14B, Qwen3-4B, Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe, T-lite, RuModernBERT, BGE-M3 and USER-bge-m3. Compare V39 CatBoost with a separate nested LightGBM ranker.
 
 This file supersedes the earlier exploratory GPU-stage roadmap in this branch. The goal is not to accumulate model versions; it is to improve one fixed architecture with controlled, reproducible experiments.
 
 ## 1. Fixed architecture
 
-The primary development track remains the unified candidate-level stack, with seven controlled external expert additions and a second meta-ranker alternative:
+The primary development track remains the unified candidate-level stack, with nine controlled external expert additions and a second meta-ranker alternative:
 
 1. **Eight original frozen candidate-score experts** — five original score sources (`roberta_run`, `roberta_v2`, `qwen_v1`, `qwen7b_v1`, `choice_v1`), V33 synthetic counterfactual, Hard Negative v1 and V36 listwise RoBERTa.
-2. **External experts and candidate union** — Qwen3-14B BF16 LoRA, five-fold QLoRA score maps from Qwen3-8B, Qwen2.5-7B and AvitoTech/avibe, five-fold T-lite QLoRA, and five-fold RuModernBERT/BGE-M3 span-QA maps; exact source spans, source availability, scores, ranks, margins, agreement, lexical/text features and vertical context; explicit NONE option.
+2. **External experts and candidate union** — Qwen3-14B BF16 LoRA, five-fold candidate-context QLoRA from Qwen3-4B, five-fold QLoRA score maps from Qwen3-8B, Qwen2.5-7B and AvitoTech/avibe, five-fold T-lite QLoRA, and five-fold RuModernBERT/BGE-M3/USER-bge-m3 span-QA maps; exact source spans, source availability, scores, ranks, margins, agreement, lexical/text features and vertical context; explicit NONE option.
 3. **V34 baseline/candidate stacks** — two complementary candidate decisions.
 4. **V35 selective vertical policy** — chooses between V34 baseline and candidate per vertical.
 5. **V38 CatBoost GPU ranker** — original frozen reference uses the eight-expert candidate pool; inside V39, the nested first-level ranker sees the expanded expert pool.
-6. **V39 second-level meta-ranker** — CatBoost GPU QuerySoftMax over the candidate pool from the eight original plus seven external experts, and four fold-generated prediction sources: V34 baseline, V34 candidate, V35 selective and V38 ranker.
+6. **V39 second-level meta-ranker** — CatBoost GPU QuerySoftMax over the candidate pool from the eight original plus nine external experts, and four fold-generated prediction sources: V34 baseline, V34 candidate, V35 selective and V38 ranker.
 7. **Final prediction** — exact original price span or `NONE`.
 
-V34 remains the trusted baseline, V35 is the nested vertical-policy reference, and V38 is the current strong first-level GPU ranker. V39 remains the primary integration framework. The seven external families reproduce the strongest documented model-family combinations; a separate LightGBM LambdaRank candidate ranker provides an alternative to CatBoost.
+V34 remains the trusted baseline, V35 is the nested vertical-policy reference, and V38 is the current strong first-level GPU ranker. V39 remains the primary integration framework. The nine external families reproduce the strongest documented model-family combinations; a separate LightGBM LambdaRank candidate ranker provides an alternative to CatBoost.
 
 ## 2. Work sequence — do not skip or reorder
 
@@ -90,7 +90,7 @@ The public evidence is task-specific Macro-F1, not Recall@K:
 | Stolide-anseed, Qwen3-14B + LoRA | 0.94184 | Train Qwen3-14B on train.csv only; published internal pilot 0.91141 and no full five-fold CV. |
 | dream3rQ, AvitoTech/avibe + Qwen3-8B + Qwen2.5-7B + RuModernBERT + LightGBM | 0.93542 | Reproduce the four-family model pool with five-fold score-map ensembles; published nested OOF 0.9041 and held-out val 0.9087. |
 | semthedev, BGE-M3 + Qwen2.5-7B + T-lite | 0.927 | Add BGE-M3 and T-lite as complementary families. |
-| scaredofthesix, Qwen3-4B + BGE-M3/ranker blend | 0.92437 | Reference only; no separate Qwen3-4B run planned initially. |
+| scaredofthesix, Qwen3-4B + BGE-M3/ranker blend | 0.92437 | Add Qwen3-4B candidate-context QLoRA and USER-bge-m3 span QA as train-only group-fold experts; do not use public half-validation adapters as fixed V39 meta-features. |
 
 Manual test-review patches from other submissions are not portable and are excluded. A 0.947 validation result without a verified Stepik score is not treated as a leaderboard result.
 
