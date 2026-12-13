@@ -96,8 +96,9 @@ After all experts are ready:
 
     bash leaderboard_fusion/run_lightgbm_meta.sh
     bash leaderboard_fusion/check_lightgbm_meta.sh
+    bash leaderboard_fusion/run_compare_meta_rankers.sh
 
-This runs nested five-fold grouped LightGBM LambdaRank on CPU and creates a five-fold test ensemble.
+This runs nested five-fold grouped LightGBM LambdaRank on CPU, creates a five-fold test ensemble, then computes a paired buyer-group bootstrap interval against V39.
 
 ### Stage D — choose the research champion
 Compare the V39 and LightGBM nested Macro-F1 results, per-vertical results, candidate recall, NONE false positives/negatives and paired uncertainty. A point estimate alone is not sufficient. No new Stepik submission is produced.
