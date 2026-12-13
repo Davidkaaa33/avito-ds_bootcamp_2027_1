@@ -66,9 +66,10 @@ The LightGBM LambdaRank stack is evaluated separately with nested grouped cross-
 ```bash
 bash leaderboard_fusion/run_lightgbm_meta.sh
 bash leaderboard_fusion/check_lightgbm_meta.sh
+bash leaderboard_fusion/run_compare_meta_rankers.sh
 ```
 
-It writes a nested OOF validation answer, a five-fold test ensemble answer, model reports and hash manifests to /workspace/experiments/leaderboard_lightgbm_v1.
+It writes a nested OOF validation answer, a five-fold test ensemble answer, model reports and hash manifests to /workspace/experiments/leaderboard_lightgbm_v1. The comparison launcher then computes a paired buyer-group bootstrap interval for V39 versus LightGBM and records which model has the higher point estimate.
 
 ## Individual family launchers
 
