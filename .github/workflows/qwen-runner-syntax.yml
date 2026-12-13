@@ -1,0 +1,22 @@
+name: Qwen inference runner syntax
+
+on:
+  push:
+    paths:
+      - "leaderboard_fusion/run_public_qwen4b_inference.py"
+      - ".github/workflows/qwen-runner-syntax.yml"
+  pull_request:
+    paths:
+      - "leaderboard_fusion/run_public_qwen4b_inference.py"
+      - ".github/workflows/qwen-runner-syntax.yml"
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile inference runner
+        run: python -m py_compile leaderboard_fusion/run_public_qwen4b_inference.py
