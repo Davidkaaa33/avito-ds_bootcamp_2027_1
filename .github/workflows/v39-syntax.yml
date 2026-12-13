@@ -1,0 +1,22 @@
+name: V39 Python syntax check
+
+on:
+  push:
+    branches:
+      - experiment/v39-unified-stacked-ensemble
+  pull_request:
+    branches:
+      - experiment/v39-unified-stacked-ensemble
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile V38 and V39 modules
+        run: |
+          python -m py_compile v38_candidate_meta_ranker.py v39_unified_stacked_ensemble.py
+          bash -n run_v39_unified_stacked_ensemble.sh check_v39_status.sh
