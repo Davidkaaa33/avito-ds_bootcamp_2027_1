@@ -25,6 +25,7 @@ EXPERT_NAMES=(
   tlite_expert
   rumodernbert_expert
   bge_m3_expert
+  user_bge_m3_expert
 )
 EXPERT_ARGS=()
 MISSING=()
