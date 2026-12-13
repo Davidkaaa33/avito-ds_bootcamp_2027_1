@@ -20,7 +20,7 @@ def matrix(rows,gen):
  X=vstack([X,N],format='csr');keys=keys+[(i,'NONE') for i in range(len(rows))]
  groups=np.asarray([i for i,s in keys]);pos=np.array([s==rows[i].get('target') for i,s in keys]);counts=np.bincount(groups[pos],minlength=len(rows))
  active=counts>0
- weights=np.array([3. if r['vertical']=='Services' else 1. for r in rows])*active
+ weights=np.array([5. if r['vertical']=='Services' else 1. for r in rows])*active
  return X,keys,groups,pos,weights
 
 def fit(X,group,pos,w,reg):
