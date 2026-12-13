@@ -125,6 +125,10 @@ def main():
             "metrics": lgbm_metrics,
             "test_answer": str(lgbm_dir / "answer.csv"),
         },
+        "candidate_recall": {
+            "v39": v39_report["nested_outer_cv"]["candidate_pool"]["gold_recall"],
+            "lightgbm": lgbm_report["nested_validation"]["candidate_pool"]["gold_recall"],
+        },
         "delta_lightgbm_minus_v39": float(delta),
         "paired_group_bootstrap": paired,
         "statistical_interpretation": statistical,
@@ -139,6 +143,7 @@ def main():
         f"- V39 nested Macro-F1: {v39_metrics['macro_f1']:.6f}",
         f"- LightGBM nested Macro-F1: {lgbm_metrics['macro_f1']:.6f}",
         f"- Delta (LightGBM - V39): {delta:+.6f}",
+        f"- Candidate recall — V39: {report['candidate_recall']['v39']:.6f}; LightGBM: {report['candidate_recall']['lightgbm']:.6f}",
         f"- Paired group-bootstrap 95% delta: [{lower:+.6f}, {upper:+.6f}]",
         f"- Interpretation: {statistical}",
         f"- Point-estimate champion: {champion}",
