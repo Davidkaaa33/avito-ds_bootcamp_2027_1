@@ -7,8 +7,8 @@ test "$(git branch --show-current)" = "experiment/leaderboard-fusion-v1" || {
 }
 
 # Four-family 0.93542 reference: AvitoTech/avibe + Qwen3-8B +
-# Qwen2.5-7B + RuModernBERT. T-lite is the complementary fifth LLM family
-# from the 0.927 reference solution and is included as an optional extra.
+# Qwen2.5-7B + RuModernBERT. T-lite and BGE-M3 add complementary signal
+# from the separate 0.927 reference solution.
 bash leaderboard_fusion/run_causal_family_5fold.sh qwen3_8b Qwen/Qwen3-8B
 bash leaderboard_fusion/run_causal_family_5fold.sh qwen25_7b Qwen/Qwen2.5-7B-Instruct
 bash leaderboard_fusion/run_causal_family_5fold.sh avibe AvitoTech/avibe
