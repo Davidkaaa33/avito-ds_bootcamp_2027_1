@@ -99,6 +99,7 @@ def main():
     test_maps = []
     folds = []
     model_names = set()
+    recipe_signatures = set()
     for directory in args.fold_dirs:
         directory = directory.expanduser().resolve()
         manifest_path = directory / "artifact_manifest.json"
@@ -115,6 +116,8 @@ def main():
             raise ValueError(f"Duplicate fold {fold}")
         folds.append(fold)
         model_names.add(str(recipe.get("model")))
+        signature = {key: value for key, value in recipe.items() if key != "fold"}
+        recipe_signatures.add(json.dumps(signature, sort_keys=True, ensure_ascii=False))
         for filename, expected_hash in manifest.get("files", {}).items():
             file_path = directory / filename
             if not file_path.is_file() or sha(file_path) != expected_hash:
@@ -133,6 +136,8 @@ def main():
         raise ValueError(f"Expected folds 0..{args.expected_folds - 1}; found {sorted(folds)}")
     if len(model_names) != 1:
         raise ValueError(f"Fold model IDs differ: {sorted(model_names)}")
+    if len(recipe_signatures) != 1:
+        raise ValueError("Fold recipes differ (model revision, seed, quantization or method mismatch)")
 
     # Keep fold order deterministic even when input paths were supplied in another order.
     order = np.argsort(folds)
