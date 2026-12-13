@@ -6,24 +6,24 @@ The branch combines the strongest publicly reported model families with the exis
 
 From the repository root:
 
-\`\`\`bash
+```bash
 git fetch origin
 git checkout experiment/leaderboard-fusion-v1
 git pull
-\`\`\`
+```
 
 Install the additional packages into the existing CUDA-compatible environment. Do not replace PyTorch with an arbitrary wheel; install the build matching the rented GPU.
 
-\`\`\`bash
+```bash
 source /venv/main/bin/activate
 python -m pip install -r leaderboard_fusion/requirements.txt
-\`\`\`
+```
 
 Train all external experts sequentially:
 
-\`\`\`bash
+```bash
 bash leaderboard_fusion/run_all_experts.sh
-\`\`\`
+```
 
 The top-level runner executes:
 1. Qwen3-14B BF16 LoRA (two epochs, train.csv only).
@@ -38,35 +38,35 @@ Each family is trained sequentially. Completed folds and merged expert directori
 
 Verify all seven merged expert directories and SHA-256 manifests:
 
-\`\`\`bash
+```bash
 bash leaderboard_fusion/check_all_experts.sh
-\`\`\`
+```
 
 ## Run the unified ensemble
 
 V39 requires all seven external experts by default:
 
-\`\`\`bash
+```bash
 bash leaderboard_fusion/run_leaderboard_fusion_v1.sh
-\`\`\`
+```
 
 If you intentionally want to test a partial pool, set ALLOW_PARTIAL=1. The output is written to /workspace/experiments/leaderboard_fusion_v1. It does not update main, Hybrid v6, or prior experiment outputs.
 
 Monitor and verify:
 
-\`\`\`bash
+```bash
 bash leaderboard_fusion/check_leaderboard_fusion_v1.sh
 tail -f /workspace/experiments/leaderboard_fusion_v1.log
-\`\`\`
+```
 
 ## Run the LightGBM alternative
 
 The LightGBM LambdaRank stack is evaluated separately with nested grouped cross-validation. It uses the same eight original and seven external candidate score maps, plus text/candidate features.
 
-\`\`\`bash
+```bash
 bash leaderboard_fusion/run_lightgbm_meta.sh
 bash leaderboard_fusion/check_lightgbm_meta.sh
-\`\`\`
+```
 
 It writes a nested OOF validation answer, a five-fold test ensemble answer, model reports and hash manifests to /workspace/experiments/leaderboard_lightgbm_v1.
 
@@ -74,16 +74,16 @@ It writes a nested OOF validation answer, a five-fold test ensemble answer, mode
 
 The causal-LM fold runner accepts an expert directory name and a Hugging Face model ID:
 
-\`\`\`bash
+```bash
 bash leaderboard_fusion/run_causal_family_5fold.sh qwen3_8b Qwen/Qwen3-8B
-\`\`\`
+```
 
 The encoder fold runner accepts the model, epoch count, batch size, accumulation, learning rate and max sequence length:
 
-\`\`\`bash
+```bash
 bash leaderboard_fusion/run_encoder_family_5fold.sh rumodernbert deepvk/RuModernBERT-base 4 8 4 0.00003 1024
 bash leaderboard_fusion/run_encoder_family_5fold.sh bge_m3 BAAI/bge-m3 2 8 2 0.00002 768 --freeze-word-embeddings
-\`\`\`
+```
 
 Do not rerun an already merged expert with changed hyperparameters under the same directory name. Use a new experiment name/output path so the previous result remains intact.
 
