@@ -19,13 +19,21 @@ source /venv/main/bin/activate
 python -m pip install -r leaderboard_fusion/requirements.txt
 ```
 
-Train all external experts sequentially:
+Run the complete experiment from training through comparison with one command:
+
+```bash
+bash leaderboard_fusion/run_full_ensemble.sh
+```
+
+This long-running orchestrator trains every expert, runs V39, runs the LightGBM alternative, and computes the paired OOF comparison. It preserves completed outputs and resumes interrupted expert training.
+
+To train only the experts without running the meta-rankers, use:
 
 ```bash
 bash leaderboard_fusion/run_all_experts.sh
 ```
 
-The top-level runner executes:
+The expert runner executes:
 1. Qwen3-14B BF16 LoRA (two epochs, train.csv only).
 2. Qwen3-8B five-fold QLoRA.
 3. Qwen2.5-7B-Instruct five-fold QLoRA.
