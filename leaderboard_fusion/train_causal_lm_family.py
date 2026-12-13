@@ -143,6 +143,7 @@ def candidate_context_lines(row, generator):
     for index, turn in enumerate(turns):
         seller = bool(turn["side"])
         text = str(turn.get("text") or "").strip()
+        offsets[index] = sorted(generator(text))
         if previous == (seller, text) and not offsets[index]:
             counts[-1] += 1
             continue
@@ -255,10 +256,11 @@ def dialogue_text(row, prompt_profile="unified"):
         i += 1
     return "\n".join(lines)
 
-def render_prompt(tokenizer, row, max_tokens, prompt_profile="unified"):
+def render_prompt(tokenizer, row, max_tokens, prompt_profile="unified", generator=None):
     messages = [
         {"role": "system", "content": prompt_for_profile(prompt_profile)},
-        {"role": "user", "content": dialogue_text(row, prompt_profile)},
+        {"role": "user", "content": dialogue_text(row, prompt_profile)
+         if prompt_profile != "qwen3_4b_candidate_context" else ""},
     ]
 
     def encode():
@@ -274,7 +276,19 @@ def render_prompt(tokenizer, row, max_tokens, prompt_profile="unified"):
             values = values.tolist()
         return [int(x) for x in values]
 
-    ids = encode()
+    if prompt_profile == "qwen3_4b_candidate_context":
+        if generator is None:
+            raise ValueError("Candidate-context prompt requires the training-only span generator")
+        header = f"Категория: {QWEN3_4B_VERTICAL_NAMES[row['vertical']]}"
+        messages[1]["content"] = header + "\n\n"
+        base_length = len(encode())
+        lines, important = candidate_context_lines(row, generator)
+        fitted = fit_candidate_context_lines(lines, important, tokenizer, max_tokens - base_length)
+        messages[1]["content"] = header + "\n\n" + "\n".join(fitted)
+        ids = encode()
+    else:
+        ids = encode()
+
     if len(ids) > max_tokens and prompt_profile == "qwen3_14b_reference":
         # Match the published Qwen3-14B recipe: preserve the system prompt and
         # remove oldest dialogue messages until the prompt fits the context.
