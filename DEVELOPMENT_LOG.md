@@ -1,6 +1,6 @@
-# Development log — V38 Candidate-Level Meta-Ranker
+# Development log — V39 Nested Unified Stacked Ensemble
 
-This is the append-only experiment ledger for `experiment/v38-candidate-meta-ranker`. Earlier V34–V37 entries are preserved as historical context. Add an entry for every run before starting the next one. Do not replace old entries.
+This is the append-only experiment ledger for `experiment/v39-unified-stacked-ensemble`. Earlier V34–V38 entries are preserved as historical context. Add an entry for every run before starting the next one. Do not replace old entries.
 
 ## Project rules
 - Confirmed Stepik submission and `main` are immutable during experiments.
@@ -143,3 +143,35 @@ Copy this block for each subsequent run:
 - Follow-up commits: `9e556c50f7ecb4d4fc2232866f06efe5e1b66260` (branch/worktree guard and post-run backend assertions); `6cd7664173ea0af5b68140023ea210552e55eb2d` (print the full prior HGB report into the run log).
 - The launcher checks the expected branch and a clean worktree, checks that the original HGB report hash matches, refuses to overlap an active V38 Python process, and verifies that every OOF fold and each final inference model reports `catboost_gpu`.
 - Runtime result remains pending; no training was started by these GitHub changes.
+
+
+### 2026-12-13 — V38 strict CatBoost GPU run completed
+- Branch: `experiment/v38-catboost-gpu`; GPU: A100X.
+- Development archive SHA-256: `f71ef5339de345eb39801cded805ffee4114de0cc709466cdcb7a60f27b0218e`.
+- Training report confirms CatBoost 1.2.10, `CatBoostRanker(QuerySoftMax)`, `task_type=GPU`, `require_gpu=true`, and `backend_task_type_final=GPU`; all OOF folds and all final models report `catboost_gpu`.
+- Candidate recall: 2,267/2,281 = 0.993862 (99.386%); missing gold spans: 14.
+- Three-seed grouped OOF ensemble Macro-F1: **0.907056**.
+- Per-vertical F1: Goods 0.960526; Transport 0.948600; Realty 0.901252; Services 0.817844.
+- References: V34 baseline 0.903866; V34 candidate 0.904300; V35 selective nested 0.905185.
+- Paired group-bootstrap 95% delta CI: vs V34 baseline [-0.0050118, 0.0118212]; vs V34 candidate [-0.0044372, 0.0101044]; vs V35 selective [-0.0054146, 0.0092613].
+- Report JSON SHA-256: `5ee90a8221287c8589fb70afe0cf6f5534da2e2a76ccf4df4265f3797c20d152`.
+- Report Markdown SHA-256: `87a5553745eab42c2f11819358d39a9fe07d485fd22d77d3846d3a04907d5928`.
+- OOF seed-ensemble CSV SHA-256: `200edd855383777913b924522822909144ddc3dcf7a1ca20b17ae85dd7358593`.
+- Masked answer SHA-256: `88b23cdd5762a93d0fad6165d4849248a86888c0a03bb518019898d2988f4111`.
+- Artifact manifest SHA-256: `8bc0ca86054f497beb284b829d828494d364cd96f38bf9a96fabb7373b67617a`.
+- Run log SHA-256: `1a9ff48eacd098fd70c6529fd85d761dabd82aadfb8dd82458b0551d3ebea67c`.
+- Decision: V38 is retained as a strong first-level ranker. Its paired intervals cross zero; it is not a statistically confirmed replacement for V35 and is not promoted to main.
+
+### 2026-12-13 — V39 nested unified stacked ensemble implemented
+- Branch: `experiment/v39-unified-stacked-ensemble`; based on `experiment/v38-catboost-gpu`. Main and the confirmed Hybrid v6 submission remain untouched.
+- Goal: build the actual second-level stack from the eight frozen expert score maps plus fold-generated V34 baseline, V34 candidate, V35 selective and V38 ranker predictions.
+- Important leakage correction: do not use global V34/V35/V38 OOF CSVs directly as meta-features for another OOF model. For each V39 outer fold, all V34/V35 and V38 signals are regenerated using only that outer-training partition. V39 is trained on inner OOF meta-features and scored on untouched outer groups.
+- Outer evaluation: 5-fold StratifiedGroupKFold, seed 812. V34/V35 nested OOF: 5 outer / 3 inner folds within each outer-training partition. V38 base ranker: 5 grouped folds within each outer-training partition.
+- Final V39 meta-ranker: CatBoost GPU QuerySoftMax, seeds 812 / 1493 / 2027, 650 iterations, depth 6; CPU fallback disabled.
+- Exact input checks: locked development archive; V34 artifact manifest and report provenance; V35 report/V34 manifest provenance; V38 strict-GPU report and artifact manifest; exact chat_id alignment for all source scores and prediction files.
+- Added files: `v39_unified_stacked_ensemble.py`, `run_v39_unified_stacked_ensemble.sh`, `check_v39_status.sh`, `V39_UNIFIED_STACKED_ENSEMBLE.md`.
+- Updated `DEVELOPMENT_PLAN.md` and `README.md`; this ledger remains append-only.
+- Code commits: `f68ac91af9e047c6c5bbe36953adb8426498fee2` (initial nested V39 implementation), `481c28155adf695f703c85e743f24608fe1ba4fd` (frozen masked inference sources and GPU guard), `5e3a00f204a3678b93e611d7d05035276a7bd7e0` (A100X-only launcher), `c73367c6a7d77db9fea999ace34325e75c3e269b` (completion/hash checker), `d4e726c229e7e9586cc0a13d50821483e7bf817a` (design and run protocol), `0a0b0cccca3030f7ebef43852848ca85789b10a6` (authoritative plan).
+- Planned output: `/workspace/experiments/v39_unified_stacked_ensemble`; planned log: `/workspace/experiments/v39_unified_stacked_ensemble.log`.
+- Runtime status: **pending A100X launch**. GitHub commits only; no remote GPU process was started by these changes.
+- Stop rule: keep A100X running until `bash check_v39_status.sh` prints `V39 STATUS: COMPLETE` and verifies all output hashes. Then stop only the intended A100X instance; never destroy it and do not touch the separate A800.
