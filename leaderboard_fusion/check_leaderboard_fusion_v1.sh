@@ -7,7 +7,7 @@ PID_FILE="/workspace/leaderboard_fusion_v1.pid"
 
 if [[ -s "$PID_FILE" ]]; then
   PID="$(cat "$PID_FILE")"
-  if kill -0 "$PID" 2>/dev/null; then
+  if kill -0 "$PID" 2>/dev/null && ps -p "$PID" -o args= | grep -q "v39_unified_stacked_ensemble.py"; then
     echo "LEADERBOARD FUSION V1: RUNNING (PID $PID)"
     tail -n 35 "$LOG" 2>/dev/null || true
     exit 0
