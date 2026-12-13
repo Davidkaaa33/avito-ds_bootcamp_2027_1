@@ -12,6 +12,16 @@
 | Дообучение в финальном запуске | Не выполнялось |
 | Статус | Отправка завершена; воспроизводимый код и история сохранены в GitHub |
 
+## Путь к текущему результату
+
+```mermaid
+flowchart LR
+    A["CPU baseline<br/>0.8496 cross-fitted"] --> B["Joint ranker + CatBoost<br/>0.851515 cross-fitted"]
+    B --> C["Hybrid v4 / v6<br/>0.90214 Stepik"]
+    C --> D["V7–V39<br/>parallel research branches"]
+    D --> E["Qwen3-4B fold0<br/>0.91423 Stepik"]
+```
+
 ## Этапы
 
 | Этап | Период | Что проверяли | Результат и решение |
