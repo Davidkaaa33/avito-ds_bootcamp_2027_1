@@ -672,6 +672,8 @@ def main():
             "fold_count": args.folds,
             "seed": args.seed,
             "quantization": args.quantization,
+            "trainer_sha256": sha(Path(__file__).resolve()),
+            "prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
             "method": "answer-only QLoRA SFT + exact-span candidate log-likelihood margins versus NONE",
         },
         "files": files,
