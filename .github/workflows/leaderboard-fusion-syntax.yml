@@ -34,7 +34,7 @@ jobs:
             leaderboard_fusion/run_causal_family_5fold.sh \
             leaderboard_fusion/run_encoder_family_5fold.sh \
             leaderboard_fusion/run_all_family_experts.sh \
-            leaderboard_fusion/run_all_experts.sh \\
+            leaderboard_fusion/run_all_experts.sh \
             leaderboard_fusion/run_full_ensemble.sh \
             leaderboard_fusion/check_all_experts.sh \
             leaderboard_fusion/run_leaderboard_fusion_v1.sh \
