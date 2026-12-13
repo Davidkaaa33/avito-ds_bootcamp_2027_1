@@ -2,13 +2,15 @@
 
 ## Текущая разработка
 
-Активная экспериментальная ветка: [`experiment/v38-candidate-meta-ranker`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/v38-candidate-meta-ranker).
+Активная экспериментальная ветка: [`experiment/v39-unified-stacked-ensemble`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/v39-unified-stacked-ensemble).
 
-- [План разработки](DEVELOPMENT_PLAN.md) и [журнал экспериментов](DEVELOPMENT_LOG.md).
-- [V38 Candidate-Level Meta-Ranker](V38_CANDIDATE_META_RANKER.md) — grouped OOF-обучение ранжировщика поверх восьми замороженных источников.
-- [Скрипт обучения](v38_candidate_meta_ranker.py) и [A100X launcher](run_v38_candidate_meta_ranker.sh).
-- [Аудит candidate recall](candidate_recall_audit.py) — завершён: 2267/2281 правильных цен присутствуют в пуле (99,386%).
-- [Чек-лист сдачи Stepik](STEPIK_SUBMISSION_CHECKLIST.md).
+- [Авторитетный план разработки](DEVELOPMENT_PLAN.md) и [append-only журнал экспериментов](DEVELOPMENT_LOG.md).
+- [V39 Nested Unified Stacked Ensemble](V39_UNIFIED_STACKED_ENSEMBLE.md) — второй уровень candidate-level stacking поверх восьми замороженных экспертов и OOF-сигналов V34/V35/V38.
+- [V39 training code](v39_unified_stacked_ensemble.py), [A100X-only launcher](run_v39_unified_stacked_ensemble.sh) и [completion/hash checker](check_v39_status.sh).
+- [V38 CatBoost GPU report](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/v38-catboost-gpu) — grouped OOF Macro-F1 0.907056; paired interval vs V35 crosses zero, so this is a strong but not yet confirmed improvement.
+- Candidate recall audit: 2,267/2,281 exact gold spans present (99.386%); 14 gold spans remain absent.
+
+V39 uses nested grouped cross-fitting: V34/V35/V38 predictions are regenerated inside each outer-training partition rather than reusing global OOF outputs as meta-features. Runtime is pending launch on the existing A100X. Keep the confirmed Hybrid v6 submission and `main` unchanged until a stable, independently validated improvement is established.
 
 Новые разработки являются экспериментальными. Подтверждённый результат Hybrid v6 ниже остаётся единственным заявленным результатом Stepik, пока новый вариант не пройдёт независимую проверку и отдельную отправку.
 
