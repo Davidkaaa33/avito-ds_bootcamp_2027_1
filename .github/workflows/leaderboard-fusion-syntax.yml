@@ -26,7 +26,8 @@ jobs:
             leaderboard_fusion/merge_family_folds.py \
             leaderboard_fusion/train_lightgbm_meta.py \
             leaderboard_fusion/compare_meta_rankers.py \
-            leaderboard_fusion/test_prompt_packing.py
+            leaderboard_fusion/test_prompt_packing.py \
+            leaderboard_fusion/run_public_qwen4b_inference.py
       - name: Test prompt packing without model downloads
         run: python leaderboard_fusion/test_prompt_packing.py
       - name: Check shell scripts
