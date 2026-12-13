@@ -2,11 +2,13 @@
 
 ## Текущая разработка
 
-Активная экспериментальная ветка: [`experiment/v39-unified-stacked-ensemble`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/v39-unified-stacked-ensemble).
+Активная экспериментальная ветка: [`experiment/leaderboard-fusion-v1`](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/leaderboard-fusion-v1).
 
 - [Авторитетный план разработки](DEVELOPMENT_PLAN.md) и [append-only журнал экспериментов](DEVELOPMENT_LOG.md).
 - [V39 Nested Unified Stacked Ensemble](V39_UNIFIED_STACKED_ENSEMBLE.md) — второй уровень candidate-level stacking поверх восьми замороженных экспертов и OOF-сигналов V34/V35/V38.
 - [V39 training code](v39_unified_stacked_ensemble.py), [A100X-only launcher](run_v39_unified_stacked_ensemble.sh) и [completion/hash checker](check_v39_status.sh).
+- [Leaderboard Fusion v1 plan](LEADERBOARD_FUSION_PLAN.md) — интеграция Qwen3-14B (публичный Stepik 0.94184) и опционального AvitoTech/avibe в V39 через независимые candidate-score maps.
+- [Qwen expert runner](leaderboard_fusion/README.md), [training script](leaderboard_fusion/train_qwen_expert.py), [expert launcher](leaderboard_fusion/run_qwen3_14b_expert.sh) и [fusion launcher](leaderboard_fusion/run_leaderboard_fusion_v1.sh).
 - [V38 CatBoost GPU report](https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/tree/experiment/v38-catboost-gpu) — grouped OOF Macro-F1 0.907056; paired interval vs V35 crosses zero, so this is a strong but not yet confirmed improvement.
 - Candidate recall audit: 2,267/2,281 exact gold spans present (99.386%); 14 gold spans remain absent.
 
