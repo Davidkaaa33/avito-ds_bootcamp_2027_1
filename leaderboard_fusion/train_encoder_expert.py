@@ -23,7 +23,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from safetensors.torch import save_file
+from safetensors.torch import load_file, save_file
 from sklearn.model_selection import StratifiedGroupKFold
 from transformers import AutoModel, AutoTokenizer, get_cosine_schedule_with_warmup
 
@@ -347,6 +347,7 @@ def main():
     parser.add_argument("--max-length", type=int, default=1024)
     parser.add_argument("--max-span-tokens", type=int, default=24)
     parser.add_argument("--freeze-word-embeddings", action="store_true")
+    parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
 
     if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
@@ -357,7 +358,7 @@ def main():
     args.output = args.output.expanduser().resolve()
     if not args.archive.is_file():
         raise FileNotFoundError(args.archive)
-    if args.output.exists() and any(args.output.iterdir()):
+    if args.output.exists() and any(args.output.iterdir()) and not args.resume:
         raise SystemExit(f"Refusing to overwrite non-empty encoder fold output: {args.output}")
     args.output.mkdir(parents=True, exist_ok=True)
 
@@ -409,11 +410,57 @@ def main():
         optimizer, num_warmup_steps=warmup, num_training_steps=total_steps
     )
     device = torch.device("cuda:0")
+    state_path = args.output / "trainer_state.pt"
+    last_model_path = args.output / "last_model.safetensors"
+    best_model_path = args.output / "best_model.safetensors"
+    binding = {
+        "archive_sha256": archive_sha,
+        "model": args.model,
+        "fold": args.fold,
+        "folds": args.folds,
+        "seed": args.seed,
+        "epochs": args.epochs,
+        "batch_size": args.batch_size,
+        "grad_accum": args.grad_accum,
+        "learning_rate": args.learning_rate,
+        "max_length": args.max_length,
+        "max_span_tokens": args.max_span_tokens,
+    }
+    import hashlib
+    binding_sha = hashlib.sha256(
+        json.dumps(binding, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    start_epoch = 1
     best_f1 = -1.0
-    best_state = None
     history = []
+    if args.resume:
+        if not state_path.is_file() or not last_model_path.is_file():
+            raise FileNotFoundError("Encoder resume requested but checkpoint files are missing")
+        state = torch.load(state_path, map_location="cpu", weights_only=False)
+        if state.get("binding_sha256") != binding_sha:
+            raise ValueError("Encoder resume checkpoint does not match model/data/training configuration")
+        model.load_state_dict(load_file(str(last_model_path)))
+        optimizer.load_state_dict(state["optimizer"])
+        scheduler.load_state_dict(state["scheduler"])
+        start_epoch = int(state["next_epoch"])
+        best_f1 = float(state["best_f1"])
+        history = list(state["history"])
+        print(f"ENCODER_RESUME next_epoch={start_epoch} best_f1={best_f1:.6f}", flush=True)
+    else:
+        save_file(
+            {k: v.detach().cpu().contiguous() for k, v in model.state_dict().items()},
+            str(last_model_path),
+        )
+        torch.save({
+            "binding_sha256": binding_sha,
+            "optimizer": optimizer.state_dict(),
+            "scheduler": scheduler.state_dict(),
+            "next_epoch": 1,
+            "best_f1": best_f1,
+            "history": history,
+        }, state_path)
 
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(start_epoch, args.epochs + 1):
         order = list(range(len(fit_records)))
         random.Random(args.seed + args.fold * 100 + epoch).shuffle(order)
         model.train()
@@ -467,15 +514,26 @@ def main():
         )
         if hold_metrics["macro_f1"] > best_f1:
             best_f1 = hold_metrics["macro_f1"]
-            best_state = {
-                name: tensor.detach().cpu().contiguous().clone()
-                for name, tensor in model.state_dict().items()
-            }
-            save_file(best_state, str(args.output / "best_model.safetensors"))
+            save_file(
+                {name: tensor.detach().cpu().contiguous() for name, tensor in model.state_dict().items()},
+                str(best_model_path),
+            )
+        save_file(
+            {name: tensor.detach().cpu().contiguous() for name, tensor in model.state_dict().items()},
+            str(last_model_path),
+        )
+        torch.save({
+            "binding_sha256": binding_sha,
+            "optimizer": optimizer.state_dict(),
+            "scheduler": scheduler.state_dict(),
+            "next_epoch": epoch + 1,
+            "best_f1": best_f1,
+            "history": history,
+        }, state_path)
 
-    if best_state is None:
+    if not best_model_path.is_file():
         raise RuntimeError("No best encoder checkpoint was selected")
-    model.load_state_dict(best_state)
+    model.load_state_dict(load_file(str(best_model_path)))
     model.eval()
 
     val_maps, val_predictions = score_records(
