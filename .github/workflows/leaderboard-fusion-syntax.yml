@@ -24,7 +24,8 @@ jobs:
             leaderboard_fusion/train_causal_lm_family.py \
             leaderboard_fusion/train_encoder_expert.py \
             leaderboard_fusion/merge_family_folds.py \
-            leaderboard_fusion/train_lightgbm_meta.py
+            leaderboard_fusion/train_lightgbm_meta.py \
+            leaderboard_fusion/compare_meta_rankers.py
       - name: Check shell scripts
         run: |
           bash -n \
@@ -38,4 +39,5 @@ jobs:
             leaderboard_fusion/run_leaderboard_fusion_v1.sh \
             leaderboard_fusion/check_leaderboard_fusion_v1.sh \
             leaderboard_fusion/run_lightgbm_meta.sh \
-            leaderboard_fusion/check_lightgbm_meta.sh
+            leaderboard_fusion/check_lightgbm_meta.sh \
+            leaderboard_fusion/run_compare_meta_rankers.sh
