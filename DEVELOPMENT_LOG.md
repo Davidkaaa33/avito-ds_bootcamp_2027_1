@@ -200,3 +200,10 @@ Copy this block for each subsequent run:
 - Extended V39 with repeatable --external-expert score-map inputs. Optional A100/A800 support requires the explicit --allow-compatible-gpu flag and at least 70 GiB VRAM; A100X remains supported.
 - Added Qwen expert and V39 fusion launch/status scripts plus a reproducibility plan. All model weights, archives, caches and prediction artifacts remain outside GitHub.
 - No GPU process was started and no new Macro-F1 result is claimed by these commits. Next step is to run the Qwen3-14B expert, inspect its validation generation/coverage, then run nested V39 fusion.
+
+
+### 2026-12-13 — Leaderboard Fusion CI and plan update
+- Updated the authoritative development plan so the active branch now explicitly allows the Qwen3-14B expert and optional AvitoTech/avibe while retaining V39 as the leakage-safe integration framework.
+- Added a GitHub Actions syntax workflow for the new trainer, V39 integration and launch/status scripts.
+- GitHub Actions run 49136823985 completed successfully: Python compilation and shell syntax checks passed.
+- No remote GPU training or Stepik submission has been started. The Qwen3-14B and V39 runs remain pending execution on the Vast instance.
