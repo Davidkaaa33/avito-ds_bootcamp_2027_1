@@ -225,3 +225,14 @@ Copy this block for each subsequent run:
 - Updated the authoritative development plan, experiment plan, root README, detailed workflow README and public-method/model-provenance record.
 - GitHub Actions run 49142311926 completed successfully: all Python files compile and all expert/fusion shell scripts pass bash syntax checks.
 - No Vast GPU training was started from this chat. No external weights have yet been downloaded, no new validation Macro-F1 has been measured, and no new Stepik submission file is claimed. Next step is to run leaderboard_fusion/run_all_experts.sh on the persistent Vast instance, then compare V39 and LightGBM nested Macro-F1.
+
+
+### 2026-12-13 — nine-expert expansion and Qwen recipe parity
+
+- Updated the Qwen3-14B runner to use the published numbered buyer/seller dialogue format and reference system prompt, 16,384-token training/inference context, a three-epoch cosine scheduler horizon with two actual training epochs, and micro-batch size 1 for 80 GiB-class GPUs.
+- Checkpoint identity now includes the resolved Hugging Face model revision, trainer source hash, candidate-generator source hash, prompt profile, context lengths and all material optimizer/LoRA settings; incompatible resumes are rejected.
+- Added Qwen3-4B-Instruct-2507 as a five-fold train-only QLoRA expert. Its prompt packs candidate-centered message windows and preserves nearby context under a token budget, adapted from the published smaller-Qwen approach without importing half-validation adapters into V39.
+- Added deepvk/USER-bge-m3 as a five-fold train-only span-QA expert with a 4,096-token input window, alongside the existing BGE-M3 encoder.
+- Expanded the V39 CatBoost and nested LightGBM input pools, hash checks, launchers and reports from seven to nine external experts. Updated the research plan, public-method attribution and model-card references.
+- Added a versioned background launcher and corrected the README/CI path so the documented full Vast workflow exists on this branch.
+- GitHub Actions syntax checks are used as source validation only. No GPU training has been executed in this turn, and no new Macro-F1 is claimed. The next execution gate is a GPU smoke test of Qwen3-14B 16k BF16, Qwen3-4B QLoRA and USER-bge-m3 BF16 before the full nine-expert run.
