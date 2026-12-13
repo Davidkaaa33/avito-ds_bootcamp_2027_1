@@ -617,6 +617,11 @@ def main():
 
     model, tokenizer = load_model_and_tokenizer(args, args.resume)
     training_report = train_adapter(model, tokenizer, fit_rows, args, archive_sha)
+    resolved_revision = (
+        getattr(model.config, "_commit_hash", None)
+        or getattr(tokenizer, "init_kwargs", {}).get("_commit_hash")
+        or args.revision
+    )
     generator = SpanCandidates(row["target"] for row in train_rows)
     val_result = score_split(model, tokenizer, val_rows, generator, args, "val")
     test_result = score_split(model, tokenizer, test_rows, generator, args, "test")
@@ -624,7 +629,7 @@ def main():
     report = {
         "model": args.model,
         "revision": args.revision,
-        "resolved_revision": getattr(model.config, "_commit_hash", None),
+        "resolved_revision": resolved_revision,
         "archive_sha256": archive_sha,
         "fold": args.fold,
         "fold_count": args.folds,
@@ -662,7 +667,7 @@ def main():
         "recipe": {
             "archive": archive_sha,
             "model": args.model,
-            "revision": args.revision,
+            "revision": resolved_revision,
             "fold": args.fold,
             "fold_count": args.folds,
             "seed": args.seed,
