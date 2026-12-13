@@ -1,0 +1,5 @@
+# Extra dependencies for the public Qwen3-4B inference runner.
+# Install into an existing CUDA-compatible environment; do not replace its PyTorch build.
+transformers==5.27.0
+peft==0.22.0
+accelerate==1.16.0
