@@ -313,6 +313,10 @@ def main():
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--vertical-weight-power", type=float, default=0.5)
     parser.add_argument("--require-gpu", action="store_true")
+    parser.add_argument("--external-expert", action="append", type=Path, default=[],
+                        help="Additional frozen expert directory; repeat for each expert")
+    parser.add_argument("--allow-compatible-gpu", action="store_true",
+                        help="Also allow A100/A800 GPUs with at least 70 GiB VRAM")
     args = parser.parse_args()
 
     if not args.require_gpu:
@@ -335,8 +339,12 @@ def main():
     if not torch.cuda.is_available():
         raise SystemExit("CUDA is unavailable; V39 will not fall back to CPU.")
     gpu_name = torch.cuda.get_device_name(0)
-    if "A100X" not in gpu_name:
-        raise SystemExit(f"Wrong GPU: {gpu_name}. V39 is restricted to the existing A100X.")
+    gpu_ok = "A100X" in gpu_name
+    if args.allow_compatible_gpu and any(tag in gpu_name.upper() for tag in ("A100", "A800")):
+        total_vram = torch.cuda.get_device_properties(0).total_memory
+        gpu_ok = total_vram >= 70 * 1024**3
+    if not gpu_ok:
+        raise SystemExit(f"Unsupported GPU: {gpu_name}. Use A100X, or pass --allow-compatible-gpu on A100/A800 >=70 GiB.")
 
     root = args.root.expanduser().resolve()
     v33 = args.v33.expanduser().resolve()
@@ -425,12 +433,15 @@ def main():
 
     base_paths = [root / "baseline" / name for name in SOURCES]
     expert_paths = [v33, hard, v36]
-    source_paths = base_paths + expert_paths
+    external_paths = [p.expanduser().resolve() for p in args.external_expert]
+    source_paths = base_paths + expert_paths + external_paths
     source_names = list(SOURCES) + [
         "v33_synthetic_counterfactual", "hard_negative_v1", "listwise_roberta"
-    ]
+    ] + [p.name for p in external_paths]
     if len({str(p.resolve()) for p in source_paths}) != len(source_paths):
         raise ValueError("Duplicate frozen expert paths")
+    if len(set(source_names)) != len(source_names):
+        raise ValueError("External expert directory names must be unique")
 
     expected_base_hashes = expected_text_data.get("val_scores", {})
     source_provenance = {}
@@ -499,9 +510,10 @@ def main():
     new_val_data = v34_features(val_rows, val_scores, text_model)
     base_val_features = v38.build_features(val_rows, val_scores, text_model)
     base_val_data = v38.add_none_candidates(base_val_features, val_rows, len(source_names))
-    # source_names currently contains only the eight score-map sources.
-    if len(source_names) != 8:
-        raise ValueError(f"Expected eight frozen base experts, got {len(source_names)}")
+    # The original eight frozen sources remain the minimum foundation; external
+    # experts are appended as independent candidate-score maps.
+    if len(source_names) < 8:
+        raise ValueError(f"Expected at least eight frozen base experts, got {len(source_names)}")
 
     print("V39 INPUTS_READY", json.dumps({
         "gpu": gpu_name,
