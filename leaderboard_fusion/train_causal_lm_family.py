@@ -384,8 +384,6 @@ def candidate_spans(row, generator):
     for text in all_turn_texts(row):
         for start, end in generator(text):
             value = text[start:end]
-            if value and value != value.strip() and False:
-                continue
             if value and value == value.strip() and value != "NONE":
                 spans.add(value)
     return sorted(spans)
