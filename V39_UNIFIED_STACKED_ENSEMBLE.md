@@ -51,7 +51,7 @@ V39 therefore regenerates the base signals inside each outer-training partition:
 - V34 baseline/candidate and V35 selective predictions are regenerated with nested grouped CV restricted to the outer-training rows.
 - V38 CatBoost predictions are regenerated with grouped OOF restricted to the outer-training rows.
 - V39 is trained only on these inner OOF meta-features and evaluated on the untouched outer fold.
-- Existing V34/V35/V38 OOF artifacts are hash-checked and used as reference metrics. The full-data V35/V38 masked predictions are used only for final masked-test inference.
+- Existing V34/V35/V38 OOF artifacts are hash-checked and used as reference metrics. V34 baseline/candidate and V35 selective masked predictions are used for final inference. V38 uses the saved seed-812 model for test features, matching the seed-812 OOF feature used for meta-training; the three-seed V38 answer remains a comparison artifact.
 
 This makes the nested outer OOF estimate more expensive than V38, but it is the correct test of the second-level stack.
 
