@@ -473,6 +473,15 @@ def main():
     v38_seed812_ref = v38.read_prediction_csv(
         v38_dir / "oof_ranker_seed_812.csv", val_rows
     )
+    reference_prediction_hashes = {
+        "v34_oof_baseline": sha(v34_dir / "oof_baseline.csv"),
+        "v34_oof_candidate": sha(v34_dir / "oof_candidate.csv"),
+        "v35_oof_baseline_nested": sha(v35_dir / "oof_baseline_nested.csv"),
+        "v35_oof_candidate_nested": sha(v35_dir / "oof_candidate_nested.csv"),
+        "v35_oof_selective_nested": sha(v35_dir / "oof_v35_selective_nested.csv"),
+        "v38_oof_ranker_ensemble": sha(v38_dir / "oof_ranker_ensemble.csv"),
+        "v38_oof_ranker_seed_812": sha(v38_dir / "oof_ranker_seed_812.csv"),
+    }
 
     verticals = np.asarray([row["vertical"] for row in val_rows], dtype=object)
     truth = np.asarray([row["target"] for row in val_rows], dtype=object)
@@ -785,6 +794,7 @@ def main():
             "v35_report_sha256": sha(v35_report_path),
             "v38_manifest_sha256": sha(v38_dir / "artifact_manifest.json"),
             "v38_report_sha256": sha(v38_dir / "report.json"),
+            "reference_prediction_sha256": reference_prediction_hashes,
             "text_model": text_source,
         },
         "nested_outer_cv": {
