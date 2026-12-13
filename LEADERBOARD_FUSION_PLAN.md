@@ -36,20 +36,20 @@ Keep the existing eight score-map sources:
 ### New external experts
 | Expert directory | Model | Training recipe | Why included |
 |---|---|---|---|
-| qwen3_14b_expert | Qwen/Qwen3-14B | BF16 LoRA, 2 epochs, train-only | Highest reported single-model score |
-| qwen3_8b_expert | Qwen/Qwen3-8B | 5-fold QLoRA, 1 epoch/fold | Strong independent generative family |
+| qwen3_14b_expert | Qwen/Qwen3-14B | BF16 LoRA, 2 epochs, 16,384-token context, reference prompt, train-only | Closer reproduction of the published recipe |
+| qwen3_4b_expert | Qwen/Qwen3-4B-Instruct-2507 | 5-fold QLoRA, 1 epoch/fold, candidate-focused prompt | Smaller independent Qwen family with candidate-aware context |\n| qwen3_8b_expert | Qwen/Qwen3-8B | 5-fold QLoRA, 1 epoch/fold | Strong independent generative family |
 | qwen25_7b_expert | Qwen/Qwen2.5-7B-Instruct | 5-fold QLoRA, 1 epoch/fold | Different Qwen generation and tokenization |
 | avibe_expert | AvitoTech/avibe | 5-fold QLoRA, 1 epoch/fold | Avito-domain adaptation |
 | tlite_expert | t-tech/T-lite-it-1.0 | 5-fold QLoRA, 1 epoch/fold | Complementary Russian instruction model |
 | rumodernbert_expert | deepvk/RuModernBERT-base | 5-fold span QA + presence head | Extractive encoder signal |
-| bge_m3_expert | BAAI/bge-m3 | 5-fold span QA + presence head | Multilingual encoder signal |
+| bge_m3_expert | BAAI/bge-m3 | 5-fold span QA + presence head | Multilingual encoder signal |\n| user_bge_m3_expert | deepvk/USER-bge-m3 | 5-fold span QA + presence head, 4,096-token context | Russian-focused semantic encoder |
 
 The causal-LM experts export exact candidate log-likelihood margins against NONE, plus strict-generation diagnostics. The encoder experts export start/end span margins combined with a price-presence head. The five-fold experts train on four group-disjoint partitions of train.csv and average exact-candidate scores across folds.
 
 ## 4. Unified candidate-level architecture
 
 1. Preserve all eight original frozen score maps.
-2. Append the seven new external expert score maps.
+2. Append the nine new external expert score maps.
 3. Form a union of exact price candidates from all dialogue messages. This intentionally allows a seller-originated amount into the candidate pool when the buyer may have accepted it; the contextual ranker decides whether it is valid.
 4. Add exactly one explicit NONE candidate per dialogue.
 5. Keep V34 baseline/candidate, V35 selective policy and V38 CatBoost ranker.
@@ -83,14 +83,14 @@ Monitor it with:
     bash leaderboard_fusion/check_full_ensemble.sh
     tail -f /workspace/experiments/leaderboard_full_ensemble.log
 
-This trains Qwen3-14B, then Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe, T-lite, RuModernBERT and BGE-M3; runs V39; runs the LightGBM alternative; and computes the paired OOF comparison. The family runners are sequential, preserve completed folds, and resume causal-LM folds from periodic checkpoints and encoder folds from epoch checkpoints. To train experts only, use run_all_experts.sh.
+This trains Qwen3-14B, Qwen3-4B, Qwen3-8B, Qwen2.5-7B, AvitoTech/avibe, T-lite, RuModernBERT, BGE-M3 and USER-bge-m3; runs V39; runs the LightGBM alternative; and computes the paired OOF comparison. The family runners are sequential, preserve completed folds, and resume causal-LM folds from periodic checkpoints and encoder folds from epoch checkpoints. To train experts only, use run_all_experts.sh.
 
 To verify every merged expert and its file hashes:
 
     bash leaderboard_fusion/check_all_experts.sh
 
 ### Stage B — V39 CatBoost stack
-After all seven expert manifests are ready:
+After all nine expert manifests are ready:
 
     bash leaderboard_fusion/run_leaderboard_fusion_v1.sh
 
@@ -112,7 +112,7 @@ Compare the V39 and LightGBM nested Macro-F1 results, per-vertical results, cand
 
 - Qwen3-14B uses BF16 and requires a BF16 GPU with at least 70 GiB VRAM in this launcher. A800 80GB and compatible A100 80GB devices are supported.
 - The smaller causal families use NF4 4-bit QLoRA.
-- RuModernBERT and BGE-M3 use BF16 full fine-tuning with small batch sizes.
+- RuModernBERT, BGE-M3 and USER-bge-m3 use BF16 full fine-tuning with small batch sizes.
 - Hugging Face cache is stored at /workspace/hf_cache.
 - All runs are sequential to avoid simultaneous model downloads and GPU memory contention.
 - Install the dependencies in leaderboard_fusion/requirements.txt into the existing CUDA-compatible environment; install the PyTorch build that matches the rented GPU separately.
