@@ -15,7 +15,7 @@ Run the released Qwen adapters only:
 
 ```bash
 source /venv/main/bin/activate
-python -m pip install "transformers==5.27.0" "peft==0.22.0" "accelerate==1.16.0" "bitsandbytes==0.50.2"
+python -m pip install "numpy==2.4.6" "scipy==1.16.2" "scikit-learn==1.9.0" "transformers==5.27.0" "peft==0.22.0" "accelerate==1.16.0" "bitsandbytes==0.50.2"
 python leaderboard_fusion/run_public_qwen4b_inference.py \
   --archive /workspace/validation_lock/development.zip \
   --work-dir /workspace/experiments/public_qwen4b_ready
