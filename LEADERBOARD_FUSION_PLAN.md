@@ -76,7 +76,7 @@ The LightGBM implementation is a second meta-ranker experiment, not an external 
 ### Stage A — all external experts
 On the Vast GPU instance, checkout this branch and start the complete workflow in the background:
 
-    bash leaderboard_fusion/launch_full_ensemble_background.sh
+    bash leaderboard_fusion/launch_full_ensemble_background_v1.sh
 
 Monitor it with:
 
