@@ -34,7 +34,7 @@ PY
 echo "===== VERIFY COMPLETED V38 GPU RUN ====="
 test -s /workspace/experiments/v38_catboost_gpu_v1/report.json
 echo "5ee90a8221287c8589fb70afe0cf6f5534da2e2a76ccf4df4265f3797c20d152  /workspace/experiments/v38_catboost_gpu_v1/report.json" | sha256sum -c -
-test -s /workspace/experiments/v38_catboost_gpu_v1/artifact_manifest.json
+echo "8bc0ca86054f497beb284b829d828494d364cd96f38bf9a96fabb7373b67617a  /workspace/experiments/v38_catboost_gpu_v1/artifact_manifest.json" | sha256sum -c -
 test -s /workspace/experiments/v35_v34_oof_policy/oof_v35_selective_nested.csv
 test -s /workspace/experiments/v34_v33_hn1_blend_locked/oof_baseline.csv
 test -s /workspace/experiments/v34_v33_hn1_blend_locked/oof_candidate.csv
