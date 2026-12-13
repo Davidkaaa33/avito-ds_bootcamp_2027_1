@@ -36,7 +36,7 @@ jobs:
             leaderboard_fusion/run_all_family_experts.sh \
             leaderboard_fusion/run_all_experts.sh \
             leaderboard_fusion/run_full_ensemble.sh \
-            leaderboard_fusion/launch_full_ensemble_background.sh \
+            leaderboard_fusion/launch_full_ensemble_background_v1.sh \
             leaderboard_fusion/check_full_ensemble.sh \
             leaderboard_fusion/check_all_experts.sh \
             leaderboard_fusion/run_leaderboard_fusion_v1.sh \
