@@ -9,8 +9,10 @@ ranker fitting, but remain in validation evaluation.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +28,17 @@ from blend_gpu_scores import read_scores
 from clean_text_stack import fit_text
 from solve import load_data, metrics, write_answer
 from train_service_offer import SOURCES
-from validation_guard import group, sha
+from validation_guard import sha
+
+
+def family_group(row):
+    import json as _json
+    turns = _json.loads(row["payload"])
+    buyer_text = " ".join(str(t.get("text") or "") for t in turns if not bool(t["side"]))
+    normalized = " ".join(unicodedata.normalize("NFKC", buyer_text).casefold().split())
+    if len(normalized) < 40:
+        return f'cid_{row["chat_id"]}'
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
 def read_json(path):
@@ -197,7 +209,7 @@ def main():
 
     verticals = np.asarray([row["vertical"] for row in val_rows], dtype=object)
     truth = np.asarray([row["target"] for row in val_rows], dtype=object)
-    groups = np.asarray([group(row) for row in val_rows], dtype=object)
+    groups = np.asarray([family_group(row) for row in val_rows], dtype=object)
     strata = np.asarray([f"{v}/{y != 'NONE'}" for v, y in zip(verticals, truth)])
     pools = v38.candidate_sets(val_data, len(val_rows))
     eligible_all = v38.eligible_indices(np.arange(len(val_rows)), truth, pools)
