@@ -3,6 +3,10 @@ set -euo pipefail
 
 cd /workspace/avito-ds_bootcamp_2027_1
 source /venv/main/bin/activate
+export HF_HOME=/workspace/hf_cache
+export HF_HUB_DISABLE_XET=1
+export TOKENIZERS_PARALLELISM=false
+mkdir -p "$HF_HOME"
 
 BRANCH="experiment/leaderboard-fusion-v1"
 ARCHIVE="/workspace/validation_lock/development.zip"
