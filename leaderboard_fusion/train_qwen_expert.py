@@ -146,9 +146,14 @@ def train_adapter(model, tokenizer, rows, args, output):
     trainable = [p for p in model.parameters() if p.requires_grad]
     if not trainable:
         raise RuntimeError("LoRA has no trainable parameters")
-    optimizer = torch.optim.AdamW(
-        trainable, lr=args.learning_rate, weight_decay=args.weight_decay, fused=True
-    )
+    try:
+        optimizer = torch.optim.AdamW(
+            trainable, lr=args.learning_rate, weight_decay=args.weight_decay, fused=True
+        )
+    except TypeError:
+        optimizer = torch.optim.AdamW(
+            trainable, lr=args.learning_rate, weight_decay=args.weight_decay
+        )
     updates_per_epoch = math.ceil(len(examples) / args.effective_batch_size)
     total_steps = updates_per_epoch * args.scheduler_epochs
     warmup_steps = max(1, int(total_steps * args.warmup_ratio))
