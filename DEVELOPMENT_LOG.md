@@ -189,3 +189,14 @@ Copy this block for each subsequent run:
 - The A100X launcher independently pins the V38 report and artifact-manifest hashes before launch.
 - Code commit: `2b5a507f7c545737eefefb0d8bac4e0538bfc2a6`; launcher commit: `ccbf5565a7992838f2ba3ff6d9b6fde8e4e8e5b5`.
 - Last confirmed GitHub Actions syntax run: `49046780598` passed Python compilation and shell syntax checks before this final runtime-only hash guard was added. No GPU run has been started.
+
+
+### 2026-12-13 — Leaderboard Fusion v1 initialization
+- Created isolated branch experiment/leaderboard-fusion-v1 from experiment/v39-unified-stacked-ensemble; main, Hybrid v6 and prior experiment branches remain unchanged.
+- Audited public repositories for the exact Avito buyer-price extraction task and Macro-F1 metric. Highest reported Stepik result found: Stolide-anseed 0.94184 (Qwen3-14B + LoRA); the author's comparable one-fold pilot was 0.91141, so the final score is not a five-fold estimate.
+- Strong multi-family reference: dream3rQ 0.93542 using AvitoTech/avibe, Qwen3-8B, Qwen2.5-7B and RuModernBERT with a LightGBM stacker. Additional references: semthedev 0.927 and scaredofthesix 0.92437.
+- Excluded test-specific manual review results from the automatic model ranking. A separate 0.947 val result is not treated as a Stepik score.
+- Added an independent Qwen-family LoRA trainer that fits on locked train.csv only, exports exact-span generation diagnostics and candidate log-likelihood margins versus NONE, and writes archive-bound score manifests.
+- Extended V39 with repeatable --external-expert score-map inputs. Optional A100/A800 support requires the explicit --allow-compatible-gpu flag and at least 70 GiB VRAM; A100X remains supported.
+- Added Qwen expert and V39 fusion launch/status scripts plus a reproducibility plan. All model weights, archives, caches and prediction artifacts remain outside GitHub.
+- No GPU process was started and no new Macro-F1 result is claimed by these commits. Next step is to run the Qwen3-14B expert, inspect its validation generation/coverage, then run nested V39 fusion.
