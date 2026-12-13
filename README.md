@@ -4,7 +4,7 @@
   <p>
     <a href="https://stepik.org/lesson/2756239/step/1?unit=2796975"><img src="https://img.shields.io/badge/Stepik-Macro--F1%200.91423-34785b?style=flat-square" alt="Stepik Macro-F1 0.91423"></a>
     <img src="https://img.shields.io/badge/model-Qwen3--4B-334155?style=flat-square" alt="Qwen3-4B">
-    <a href="https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/actions/workflows/qwen-runner-syntax.yml"><img src="https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/actions/workflows/qwen-runner-syntax.yml/badge.svg" alt="Qwen runner syntax check"></a>
+    <a href="https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/actions/workflows/ci.yml"><img src="https://github.com/Davidkaaa33/avito-ds_bootcamp_2027_1/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   </p>
 </div>
 
@@ -80,7 +80,9 @@ python leaderboard_fusion/run_public_qwen4b_inference.py \
 
 Архив должен содержать по одному файлу `train.csv`, `val.csv` и `test.csv`. Скрипт загружает закреплённый upstream-код и публичные веса, калибрует пороги на `val.csv`, формирует `answer.csv` и запускает проверку. Результаты сохраняются в `--work-dir`, а не в Git.
 
-Подробности: [отчёт о fallback](QWEN3_4B_FALLBACK_RESULTS.md). Для 4-bit режима уберите `--no-4bit` и установите совместимый `bitsandbytes`.
+После успешного запуска сохраняются `answer.csv`, `report.json`, `inference_only_manifest.json` и `reproducibility_manifest.json`. Последний фиксирует SHA256 входных и выходных файлов, commit проекта и upstream, параметры запуска и сведения об окружении. Для 4-bit режима уберите `--no-4bit` и установите совместимый `bitsandbytes`.
+
+Подробности: [отчёт о fallback](QWEN3_4B_FALLBACK_RESULTS.md) и [инструкция воспроизведения](docs/REPRODUCIBILITY.md).
 
 ## Структура
 
@@ -90,6 +92,26 @@ python leaderboard_fusion/run_public_qwen4b_inference.py \
 | `hybrid_cpu/` | CPU-ансамбль и эксперименты с ранжированием |
 | `solve.py`, `model.py`, `lexical_rank.py` | Исходный CPU baseline |
 | `docs/assets/` | Пример задачи и график истории |
+
+## Документация
+
+- [Model Card](MODEL_CARD.md) — архитектура, метрики, пороги и ограничения модели.
+- [Data Card](DATA_CARD.md) — происхождение, состав и правила обращения с данными.
+- [Architecture](docs/ARCHITECTURE.md) — схема inference pipeline.
+- [Reproducibility](docs/REPRODUCIBILITY.md) — запуск, проверки и состав артефактов.
+- [Roadmap](ROADMAP.md), [Experiment Register](docs/EXPERIMENT_REGISTER.md) и [Decision Log](docs/DECISIONS.md) — история разработки и обоснование выбора.
+
+## Автоматические проверки
+
+CPU-проверки не требуют загрузки модели или GPU:
+
+~~~bash
+python -m pip install numpy==2.3.5
+python -m compileall -q leaderboard_fusion hybrid_cpu tests
+python -m unittest discover -s tests -v
+~~~
+
+GitHub Actions выполняет эти проверки при push и pull request. Они проверяют вспомогательный код и формат ответа на синтетических примерах; это не заменяет оценку Macro-F1 на Stepik.
 
 ## История разработки
 

@@ -4,3 +4,15 @@ __pycache__/
 *.zip
 *.npz
 catboost_info/
+.env
+.env.*
+!.env.example
+*.npy
+*.log
+*.pid
+*.pt
+*.pth
+*.safetensors
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
