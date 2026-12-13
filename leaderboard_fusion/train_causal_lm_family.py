@@ -478,10 +478,17 @@ def train_adapter(model, tokenizer, rows, args, archive_sha, generator):
         max(0.0, 0.5 * (1.0 + math.cos(math.pi * step / max(1, total_steps)))),
     )
     state_path = args.output / "trainer_state.pt"
+    resolved_revision = (
+        getattr(model.config, "_commit_hash", None)
+        or getattr(tokenizer, "init_kwargs", {}).get("_commit_hash")
+        or args.revision
+    )
     config_binding = {
         "archive_sha256": archive_sha,
         "model": args.model,
-        "revision": args.revision,
+        "revision": resolved_revision,
+        "trainer_sha256": sha(Path(__file__).resolve()),
+        "candidate_generator_sha256": sha(ROOT / "span_coverage.py"),
         "fold": args.fold,
         "seed": args.seed,
         "epochs": args.epochs,
@@ -846,6 +853,7 @@ def main():
             "inference_max_context": args.inference_max_context,
             "effective_batch_size": args.effective_batch_size,
             "micro_batch_size": args.micro_batch_size,
+            "score_batch_size": args.score_batch_size,
             "learning_rate": args.learning_rate,
             "weight_decay": args.weight_decay,
             "warmup_ratio": args.warmup_ratio,
