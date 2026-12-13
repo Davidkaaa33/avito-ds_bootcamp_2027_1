@@ -95,6 +95,8 @@ def fit_ranker(data, truth, eligible_rows, args, seed):
         max_bin=127,
         n_jobs=args.threads,
         random_state=seed,
+        deterministic=True,
+        force_col_wise=True,
         verbosity=-1,
         importance_type="gain",
     )
@@ -264,6 +266,7 @@ def main():
     positive = truth != "NONE"
     report = {
         "model": "LightGBMRanker",
+        "lightgbm_version": lgb.__version__,
         "archive_sha256": archive_sha,
         "source_names": source_names,
         "source_provenance": provenance,
