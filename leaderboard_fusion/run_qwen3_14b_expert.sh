@@ -24,8 +24,10 @@ fi
 
 mkdir -p "$OUT"
 RESUME_ARGS=()
+TEE_ARGS=()
 if [[ -s "$OUT/trainer_state.pt" ]]; then
   RESUME_ARGS+=(--resume)
+  TEE_ARGS=(-a)
   echo "Resuming Qwen3-14B from its last checkpoint."
 elif find "$OUT" -mindepth 1 -maxdepth 1 -print -quit | grep -q .; then
   echo "Output exists without a resumable checkpoint: $OUT"
@@ -68,7 +70,7 @@ python -u leaderboard_fusion/train_causal_lm_family.py \
   --lora-alpha 64 \
   --checkpoint-steps 100 \
   "${RESUME_ARGS[@]}" \
-  2>&1 | tee "$LOG"
+  2>&1 | tee "${TEE_ARGS[@]}" "$LOG"
 
 echo "QWEN3-14B EXPERT COMPLETE"
 echo "STATUS: bash leaderboard_fusion/check_qwen3_14b_expert.sh"
