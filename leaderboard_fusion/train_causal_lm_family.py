@@ -709,7 +709,7 @@ def score_split(model, tokenizer, rows, generator, args, split):
             if split == "val" and row.get("target", "NONE") != "NONE":
                 positive += 1
                 covered += int(str(row["target"]) in spans)
-            prefix = render_prompt(tokenizer, row, args.inference_max_context - args.max_new_tokens, args.prompt_profile)
+            prefix = render_prompt(tokenizer, row, args.inference_max_context - args.max_new_tokens, args.prompt_profile, generator)
             values = score_text_batch(
                 model, tokenizer, prefix, spans + ["NONE"],
                 args.score_batch_size, args.inference_max_context
